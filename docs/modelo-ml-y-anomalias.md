@@ -28,9 +28,9 @@ Nota sobre la partición del plan (entrenamiento 2020–2023, validación 2024, 
 
 ### 1.4 Modelos comparados (mismas filas de evaluación)
 1. **Seasonal Naive** y 2. **regresión log-lineal con mes y tendencia**: las funciones existentes de `scripts/analitica_anomalias_pronostico.py`, sin modificarlas, reajustadas en cada origen con toda la historia EIA Final disponible (desde 2018). Los resultados anteriores de ese script (origen fijo en 2023, 24 meses) siguen disponibles ejecutándolo directamente y no se sustituyen.
-3. **`RandomForestRegressor` global** (300 árboles, semilla 42) en dos variantes, con y sin demografía, para medir qué aporta ese grupo.
+3. **`RandomForestRegressor` global** (300 árboles, semilla 42). Ronda 0: dos variantes, con y sin demografía. Ronda 1 (sección 1.7): se añaden dos variantes con ancla estacional.
 
-Hiperparámetros: malla de 9 combinaciones (`min_samples_leaf` ∈ {1, 3, 5}, `max_features` ∈ {0.33, 0.6, 1.0}), elegidos por sMAPE agregado en la validación 2024.
+Hiperparámetros: elegidos por sMAPE agregado en la validación 2024. Ronda 0: malla de 9 combinaciones; ronda 1: malla de 12 (sección 1.7).
 
 ### 1.5 Métricas y criterio de conclusión
 MAE, RMSE y sMAPE por estado y agregadas, para cada partición. El ML solo se declara mejor si supera a **ambas** baselines en las mismas filas; si no las supera, se reporta así.
@@ -43,7 +43,25 @@ MAE, RMSE y sMAPE por estado y agregadas, para cada partición. El ML solo se de
 - El resultado es un backtest histórico, no una proyección futura.
 
 ### 1.7 Cambios al protocolo
-_(ninguno hasta la fecha)_
+
+**Ronda 0 (2026-11-29, solo validación 2024; la prueba 2025 no se había ejecutado).** Malla inicial de 9 combinaciones y dos variantes del RF. Resultados, con las salidas `*_v1`:
+
+| Modelo | sMAPE mediana por estado | sMAPE agregado |
+|---|---|---|
+| Seasonal Naive | 6.88 | 6.71 |
+| Log-lineal | 5.38 | 5.21 |
+| RF calendario y rezagos | 5.77 | 6.08 |
+| RF con demografía | 5.73 | 6.05 |
+
+El RF con demografía supera a la log-lineal en 14 de 51 estados (diferencia mediana de +0.77 puntos de sMAPE a favor de la log-lineal). Los hiperparámetros elegidos quedaron en el borde de la malla (`min_samples_leaf = 5`, `max_features = 0.33`).
+
+Diagnóstico sobre la validación: el sesgo medio de los cuatro modelos está entre −1.3 % y +1.1 %. El error del RF se concentra en meses concretos (marzo y junio de 2024) y cambia de signo entre estados y meses. Es consistente con que anclarse al mismo mes del año previo arrastra el ruido de ese mes; no se pudo comprobar la causa porque aún no hay tabla de clima.
+
+**Ronda 1 (única ronda de ajustes antes de la prueba).** Dos cambios, definidos con lo anterior y antes de ejecutar:
+1. Dos variantes nuevas del RF (`ml_ancla`, `ml_ancla_demografia`): el objetivo es `log(ventas_t) − ancla`, con `ancla = log(promedio mensual del año previo) + perfil estacional medio de los años ≤ Y−1`. Se añaden como features el perfil y la desviación del mismo mes del año previo respecto a ese perfil. El perfil usa solo datos hasta el origen.
+2. Malla ampliada hacia más regularización para las cuatro variantes: `min_samples_leaf` ∈ {3, 5, 10, 20} y `max_features` ∈ {0.2, 0.33, 0.6}.
+
+Después de la ronda 1 se ejecuta `--evaluar-test` una sola vez, con independencia de cuál modelo gane; no habrá más ajustes. Las salidas de la ronda 1 llevan el sufijo `_r1`. Con seis modelos comparados sobre una sola ventana, una ventaja pequeña del ML no se considerará concluyente. Las cuatro variantes del RF se reportan, no solo la mejor.
 
 ## 2. Reproducción
 
@@ -51,7 +69,7 @@ _(ninguno hasta la fecha)_
 python scripts/modelo_ml_consumo_estatal.py                 # validación 2024
 python scripts/modelo_ml_consumo_estatal.py --evaluar-test  # añade prueba 2025
 ```
-Salidas en `datos/analitica_v2/`: `ml_predicciones_estatales_v1.csv`, `ml_metricas_por_estado_v1.csv`, `ml_resumen_v1.json`. Dependencias: pandas, numpy, scikit-learn.
+Salidas en `datos/analitica_v2/`: `ml_predicciones_estatales_r1.csv`, `ml_metricas_por_estado_r1.csv`, `ml_resumen_r1.json` (la ronda 0 produjo los equivalentes `_v1`). Dependencias: pandas, numpy, scikit-learn.
 
 ## 3. Resultados
 _(se completan después de ejecutar el script con los datos reales)_
