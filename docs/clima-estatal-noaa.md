@@ -245,6 +245,62 @@ La reproducción exacta requiere los mismos archivos originales correspondientes
 
 Diego podrá utilizar esta tabla como fuente climática histórica. Para predicciones futuras tendrá que definir variables disponibles en la fecha de emisión, como normales calculadas exclusivamente con datos de entrenamiento.
 
+
+### 10.1. Alcance de la muestra Open-Meteo
+
+El proyecto también dispone de una muestra meteorológica
+obtenida mediante Open-Meteo, que contiene información de
+dos puntos geográficos durante siete días del año 2018.
+
+Esta muestra tiene un alcance espacial y temporal limitado,
+por lo que no representa las condiciones climáticas de
+todos los estados de Estados Unidos.
+
+Por esta razón, los datos de Open-Meteo se mantienen
+separados del conjunto NOAA/NCEI nClimDiv.
+
+No se utilizan para sustituir valores climáticos estatales
+faltantes ni para generar promedios estatales artificiales.
+
+El conjunto NOAA constituye la fuente climática histórica
+estatal utilizada en esta etapa del proyecto.
+
+
+### 10.2. Uso futuro de Open-Meteo Forecast
+
+Como posible ampliacion del proyecto, se contempla
+utilizar Open-Meteo Forecast para incorporar pronosticos
+meteorologicos de corto plazo.
+
+Estos datos permitirian consultar variables como
+temperatura y precipitacion pronosticadas para
+ubicaciones geograficas especificas.
+
+Su integracion podria aportar contexto meteorologico
+a futuros modelos de prediccion del consumo electrico.
+
+Sin embargo, deberan considerarse las siguientes reglas:
+
+- Identificar las coordenadas de cada ubicacion consultada.
+- Registrar la fecha de emision del pronostico.
+- Registrar el horizonte temporal del pronostico.
+- Diferenciar datos pronosticados de observaciones reales.
+- No utilizar datos observados del futuro para entrenar
+  o evaluar predicciones como si fueran conocidos antes.
+- No interpretar el pronostico de una ciudad como el
+  comportamiento climatico de todo un estado.
+- Si se utiliza una ciudad como referencia, identificarla
+  expresamente como un proxy local y documentar sus
+  limitaciones.
+
+Esta integracion corresponde a una posible etapa futura.
+No forma parte del procesamiento NOAA implementado
+en la presente entrega.
+
+El dataset NOAA 2020-2025 se mantiene como informacion
+climatica historica estatal, independiente de los
+pronosticos meteorologicos de corto plazo.
+
 ## 11. Entregables
 
 - Script de procesamiento: `scripts/preparar_clima_estatal.py`.
