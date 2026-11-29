@@ -71,6 +71,10 @@ Las cifras de validación de los RF están sesgadas a su favor, porque su config
 
 Regla fijada antes de ejecutar la prueba: el modelo primario es `ml_ancla`, por ser el mejor en validación. Se concluirá que el ML supera a la baseline estadística solo si, en 2025, `ml_ancla` tiene menor sMAPE que la log-lineal tanto en la mediana por estado como en el agregado. Las otras variantes se reportan como exploratorias y no se sustituye el modelo primario a posteriori.
 
+### 1.9 Corrección de criterio (registrada después de ejecutar la prueba)
+
+La sección 1.5 exige que el ML supere a **ambas** baselines en las mismas filas. La regla de 1.8 se redactó, por descuido, comparando solo contra la log-lineal. La prueba se ejecutó con esa redacción. Al revisarla se detectó la inconsistencia, y se resuelve así: **prevalece el criterio de 1.5**, que es el más exigente y el del plan del equipo. En la sección 3 se reportan ambas lecturas y se indica cuál se cumple.
+
 ## 2. Reproducción
 
 ```bash
@@ -79,8 +83,62 @@ python scripts/modelo_ml_consumo_estatal.py --evaluar-test  # añade prueba 2025
 ```
 Salidas en `datos/analitica_v2/`: `ml_predicciones_estatales_r1.csv`, `ml_metricas_por_estado_r1.csv`, `ml_resumen_r1.json` (la ronda 0 produjo los equivalentes `_v1`). Dependencias: pandas, numpy, scikit-learn.
 
-## 3. Resultados
-_(se completan después de ejecutar el script con los datos reales)_
+## 3. Resultados de la Parte A
+
+Entradas: `datos/eia_residencial_mensual.csv` (Final, 2018-01 a 2025-12) y `datos/demografia_estatal/energy_demography_state_year_v1.csv` (SHA-256 verificado contra su manifest). Salidas: `datos/analitica_v2/ml_*_r1.*`; el resumen JSON registra hashes de entradas, hiperparámetros, versiones y la malla completa.
+
+### 3.1 Validación 2024 (entrenamiento con objetivos 2021–2023)
+
+| Modelo | sMAPE mediana por estado | sMAPE agregado | Estados que superan a ambas baselines |
+|---|---|---|---|
+| Seasonal Naive | 6.88 | 6.71 | n/a |
+| Log-lineal | 5.38 | 5.21 | n/a |
+| RF calendario y rezagos | 5.50 | 5.76 | 14 |
+| RF con demografía | 5.58 | 5.75 | 14 |
+| RF con ancla | 5.19 | 5.12 | 22 |
+| RF con ancla y demografía | 5.28 | 5.31 | 17 |
+
+### 3.2 Prueba 2025 (reajuste con objetivos 2021–2024; ejecutada una sola vez)
+
+| Modelo | sMAPE mediana por estado | sMAPE agregado | Estados que superan a ambas baselines |
+|---|---|---|---|
+| Seasonal Naive | 5.33 | **5.34** | n/a |
+| Log-lineal | 5.32 | 5.62 | n/a |
+| RF calendario y rezagos | 5.75 | 5.74 | 8 |
+| RF con demografía | 5.66 | 5.84 | 8 |
+| **RF con ancla (primario)** | **5.21** | 5.47 | 11 |
+| RF con ancla y demografía | 5.26 | 5.53 | 10 |
+
+### 3.3 Lectura según los criterios
+
+- **Criterio de 1.8 (solo contra la log-lineal):** `ml_ancla` tiene menor sMAPE en la mediana (5.21 frente a 5.32) y en el agregado (5.47 frente a 5.62).
+- **Criterio de 1.5 y 1.9 (contra ambas baselines), que prevalece:** **no se cumple.** En el agregado la Seasonal Naive (5.34) obtiene menor sMAPE que `ml_ancla` (5.47).
+
+### 3.4 Incertidumbre (análisis posterior a la prueba, no preregistrado)
+
+Remuestreo bootstrap de los 51 estados (5 000 réplicas, semilla 42) sobre la diferencia de sMAPE por estado, `ml_ancla` menos baseline (negativo favorece al ML):
+
+| Comparación | Diferencia media (pp) | IC 95 % | Estados donde el ML es mejor |
+|---|---|---|---|
+| `ml_ancla` − log-lineal | −0.145 | [−0.362, 0.072] | 28 de 51 |
+| `ml_ancla` − Seasonal Naive | +0.136 | [−0.150, 0.407] | 23 de 51 |
+
+Ambos intervalos incluyen el 0.
+
+### 3.5 Conclusión
+
+El RF con ancla estacional es el modelo con menor sMAPE mediano por estado en 2025, pero **no hay evidencia de que supere a las baselines**: no cumple el criterio exigente y las diferencias no se distinguen de cero. Es comparable a ellas, no una mejora demostrada. La demografía no aporta de forma apreciable en ninguna variante. Los resultados describen un backtest histórico, no una proyección futura.
+
+### 3.6 Limitaciones
+
+- Una sola ventana de validación (12 meses) y una de prueba; 3–4 años de entrenamiento por estado.
+- Optimismo de selección: la validación eligió entre cuatro variantes y 12 configuraciones, lo que explica que los estados donde el ML gana bajen de 22 (validación) a 11 (prueba). El año 2025 fue además más estable que 2024 (la Seasonal Naive pasó de 6.88 a 5.33), lo que reduce el margen de mejora.
+- Los hiperparámetros elegidos quedaron en el extremo de la malla (`min_samples_leaf = 20`); no se amplió por la regla de una sola ronda.
+- Sin clima: pendiente de la tabla estatal NOAA. La explicación de los errores concentrados en meses concretos no se pudo verificar.
+- Población de un solo vintage del Censo (2025), con revisiones posteriores al origen.
+- Las baselines entrenan desde 2018; los RF, con objetivos desde 2021.
+- El bootstrap trata a los estados como independientes, aunque comparten clima regional; los intervalos son probablemente más estrechos de lo real.
+- No se estimaron intervalos de predicción por mes.
 
 ## 4. Parte B — Anomalías en perfiles ResStock
 _(pendiente)_
