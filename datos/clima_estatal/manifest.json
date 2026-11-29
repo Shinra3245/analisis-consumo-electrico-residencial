@@ -1,0 +1,166 @@
+{
+  "conversion": {
+    "hdd_cdd": "Original NOAA values preserved",
+    "precipitation": "inches * 25.4",
+    "temperature": "(F - 32) * 5 / 9"
+  },
+  "coverage": {
+    "excluded_jurisdictions": [
+      "DC"
+    ],
+    "first_period": "2020-01",
+    "last_period": "2025-12",
+    "missing_hdd_cdd_states": [
+      "AK",
+      "HI"
+    ],
+    "missing_values": {
+      "cdd": 144,
+      "hdd": 144,
+      "precipitation_mm": 0,
+      "temperature_mean_c": 0
+    },
+    "months_per_state": 72,
+    "state_codes": [
+      "AK",
+      "AL",
+      "AR",
+      "AZ",
+      "CA",
+      "CO",
+      "CT",
+      "DE",
+      "FL",
+      "GA",
+      "HI",
+      "IA",
+      "ID",
+      "IL",
+      "IN",
+      "KS",
+      "KY",
+      "LA",
+      "MA",
+      "MD",
+      "ME",
+      "MI",
+      "MN",
+      "MO",
+      "MS",
+      "MT",
+      "NC",
+      "ND",
+      "NE",
+      "NH",
+      "NJ",
+      "NM",
+      "NV",
+      "NY",
+      "OH",
+      "OK",
+      "OR",
+      "PA",
+      "RI",
+      "SC",
+      "SD",
+      "TN",
+      "TX",
+      "UT",
+      "VA",
+      "VT",
+      "WA",
+      "WI",
+      "WV",
+      "WY"
+    ],
+    "states_count": 50
+  },
+  "dataset": "noaa_state_climate_monthly_v1",
+  "generator": "scripts/preparar_clima_estatal.py",
+  "limitations": [
+    "No independent climate record for DC.",
+    "HDD/CDD unavailable for Alaska and Hawaii.",
+    "2025 observations are subject to revision.",
+    "Open-Meteo point observations are not merged with statewide NOAA data."
+  ],
+  "output": {
+    "bytes": 327868,
+    "columns": [
+      "state_fips",
+      "state_code",
+      "period",
+      "temperature_mean_c",
+      "precipitation_mm",
+      "hdd",
+      "cdd",
+      "climate_data_status",
+      "climate_source",
+      "climate_vintage",
+      "source_version"
+    ],
+    "encoding": "UTF-8",
+    "format": "CSV",
+    "path": "datos/clima_estatal/noaa_state_climate_monthly_v1.csv",
+    "primary_key": [
+      "state_code",
+      "period"
+    ],
+    "rows": 3600,
+    "sha256": "d2072235468de26779fbeaf53e371db4c5bc9dae4834c97c53df69cc7372d1f5"
+  },
+  "quality": {
+    "duplicate_keys": 0,
+    "status_counts": {
+      "complete_historical": 2880,
+      "complete_revisable": 576,
+      "partial_historical": 120,
+      "partial_revisable": 24
+    },
+    "status_definition": "Internal completeness/revision labels, not official NOAA Final/Preliminary flags."
+  },
+  "schema_version": "1.0",
+  "source": {
+    "climate_vintage": "2026-11-05",
+    "files": [
+      {
+        "bytes": 18069,
+        "filename": "state-readme.txt",
+        "sha256": "b77187cdddfa6ef87c5a5c8eeee2321cbda85e03c0aa6318e547c05236428416",
+        "url": "https://www.ncei.noaa.gov/monitoring-content/data/us/climdiv/monthly/current/state-readme.txt"
+      },
+      {
+        "bytes": 1255380,
+        "filename": "climdiv-tmpcst-v1.0.0-20261105",
+        "sha256": "9a5c6adaccbf2e66e6255658e065775b22c2205902b3b392a6df643b1fa7b065",
+        "url": "https://www.ncei.noaa.gov/monitoring-content/data/us/climdiv/monthly/current/climdiv-tmpcst-v1.0.0-20261105"
+      },
+      {
+        "bytes": 1255380,
+        "filename": "climdiv-pcpnst-v1.0.0-20261105",
+        "sha256": "8564f830b67f7ebae9791d824fda5fa8f6f952ae8ff8b68d2b3829f596499af6",
+        "url": "https://www.ncei.noaa.gov/monitoring-content/data/us/climdiv/monthly/current/climdiv-pcpnst-v1.0.0-20261105"
+      },
+      {
+        "bytes": 812028,
+        "filename": "climdiv-hddcst-v1.0.0-20261105",
+        "sha256": "d5a5535ff8c1bf144b8b32bb952b437629325202a48828e5613c0c637a476149",
+        "url": "https://www.ncei.noaa.gov/monitoring-content/data/us/climdiv/monthly/current/climdiv-hddcst-v1.0.0-20261105"
+      },
+      {
+        "bytes": 812028,
+        "filename": "climdiv-cddcst-v1.0.0-20261105",
+        "sha256": "dd0b07c30931dcb75fbf268a32d4177382eca19fd2a67d2e4c1d6fc64725bf1b",
+        "url": "https://www.ncei.noaa.gov/monitoring-content/data/us/climdiv/monthly/current/climdiv-cddcst-v1.0.0-20261105"
+      }
+    ],
+    "product": "nClimDiv",
+    "provider": "NOAA/NCEI",
+    "source_version": "v1.0.0"
+  },
+  "units": {
+    "cdd": "Fahrenheit degree-days, base 65 F",
+    "hdd": "Fahrenheit degree-days, base 65 F",
+    "precipitation_mm": "millimeters",
+    "temperature_mean_c": "degrees Celsius"
+  }
+}
