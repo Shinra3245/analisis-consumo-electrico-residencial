@@ -63,6 +63,14 @@ Diagnóstico sobre la validación: el sesgo medio de los cuatro modelos está en
 
 Después de la ronda 1 se ejecuta `--evaluar-test` una sola vez, con independencia de cuál modelo gane; no habrá más ajustes. Las salidas de la ronda 1 llevan el sufijo `_r1`. Con seis modelos comparados sobre una sola ventana, una ventaja pequeña del ML no se considerará concluyente. Las cuatro variantes del RF se reportan, no solo la mejor.
 
+### 1.8 Resultados de validación de la ronda 1 y regla de lectura de la prueba
+
+Validación 2024 (sMAPE mediana por estado / agregado): Seasonal Naive 6.88 / 6.71; log-lineal 5.38 / 5.21; RF calendario y rezagos 5.50 / 5.76; RF con demografía 5.58 / 5.75; **RF con ancla 5.19 / 5.12**; RF con ancla y demografía 5.28 / 5.31. Los cuatro RF eligieron `min_samples_leaf = 20`, el extremo de la malla; no se amplía más, por la regla de una sola ronda, y se declara como limitación.
+
+Las cifras de validación de los RF están sesgadas a su favor, porque su configuración se eligió con esa misma ventana. Solo la prueba 2025 es evaluación independiente.
+
+Regla fijada antes de ejecutar la prueba: el modelo primario es `ml_ancla`, por ser el mejor en validación. Se concluirá que el ML supera a la baseline estadística solo si, en 2025, `ml_ancla` tiene menor sMAPE que la log-lineal tanto en la mediana por estado como en el agregado. Las otras variantes se reportan como exploratorias y no se sustituye el modelo primario a posteriori.
+
 ## 2. Reproducción
 
 ```bash
