@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prepara un release local reproducible del dashboard web con Gold v2 y soporte de carga privada a S3.
 
-Por defecto, opera en modo local/plan: valida estrictamente las 12 tablas del paquete Gold v2
+Por defecto, opera en modo local/plan: valida estrictamente las 20 tablas del paquete Gold v2
 frente a su manifiesto y reglas QC, rechaza symlinks y escapes en cada componente de archivo,
 compila un HTML autocontenido e inmutable en un directorio de staging hermano, verifica
 íntegramente el HTML y release_manifest.json en disco y realiza un renombrado atómico, sin invocar
@@ -25,7 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# Contrato estricto: las 12 tablas Gold esperadas en v2
+# Contrato estricto: las 20 tablas Gold que publica actualmente el tablero v2
 EXPECTED_V2_TABLES = {
     "gold_eia_monthly",
     "gold_resstock_state_annual",
@@ -39,6 +39,14 @@ EXPECTED_V2_TABLES = {
     "gold_anomaly_synthetic_eval",
     "gold_forecast_metrics",
     "gold_forecast_series",
+    "gold_climate_noaa_monthly",
+    "gold_climate_resstock_hourly",
+    "gold_resstock_daily",
+    "gold_eia930_hourly",
+    "gold_ml_state_forecast",
+    "gold_ml_state_metrics",
+    "gold_resstock_anomaly_metrics",
+    "gold_resstock_anomaly_cases",
 }
 
 
@@ -159,7 +167,7 @@ def validate_bucket_name(bucket: str) -> None:
 
 
 def build_bundle(web_dir: Path, data_dir: Path) -> tuple[str, bytes, dict]:
-    """Valida exhaustivamente el manifiesto v2, las 12 tablas contractuales y compila el HTML."""
+    """Valida exhaustivamente el manifiesto v2, las 20 tablas contractuales y compila el HTML."""
     manifest_target = data_dir / "manifest.json"
     index_target = web_dir / "index.html"
     css_target = web_dir / "css/styles.css"
@@ -190,7 +198,7 @@ def build_bundle(web_dir: Path, data_dir: Path) -> tuple[str, bytes, dict]:
     if qc_status not in ("VALID", "VALID_WITH_WARNINGS"):
         raise ValueError(f"Estado de calidad no válido en el manifiesto de datos: '{qc_status}'.")
 
-    # Validación de inventario contractual de las 12 tablas
+    # Validación de inventario contractual de las 20 tablas
     tables_dict = manifest.get("tables", {})
     actual_table_keys = set(tables_dict.keys())
 
@@ -198,7 +206,7 @@ def build_bundle(web_dir: Path, data_dir: Path) -> tuple[str, bytes, dict]:
     if missing_tables:
         raise ValueError(f"Faltan tablas contractuales v2 en el manifiesto: {sorted(missing_tables)}")
 
-    expected_tables = EXPECTED_V2_TABLES | (actual_table_keys & {"gold_climate_noaa_monthly", "gold_climate_resstock_hourly", "gold_resstock_daily", "gold_eia930_hourly"})
+    expected_tables = EXPECTED_V2_TABLES
     scale_table = "gold_resstock_scale10k_monthly"
     if scale_table in actual_table_keys:
         scale = manifest.get("scale10k", {})

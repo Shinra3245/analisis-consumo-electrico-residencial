@@ -1,9 +1,13 @@
 # Guía de Publicación y Release Web Privado en S3 (Dashboard v2)
 
-**Estado al 26-nov-2026:** release v2 subida y verificada en S3 privado desde el commit `5225aa2`. No se generó URL prefirmada ni se habilitó acceso público.
+**Estado de la guía:** las publicaciones fechadas en las secciones posteriores son historial. El contrato actual del empaquetador valida 20 tablas; el release vigente está preparado localmente y su carga/verificación en S3 sigue pendiente.
 **Script de release y empaquetado:** [`scripts/publicar_tablero_s3.py`](../scripts/publicar_tablero_s3.py)
-**Insumo de datos:** Paquete Gold v2 en [`tablero/data/v2/`](../tablero/data/v2/) (16 tablas con hash y conteo validados), más un snapshot separado del Gold Kinesis/EMR en [`tablero/data/aws-flow-summary.json`](../tablero/data/aws-flow-summary.json).
+**Insumo de datos:** Paquete Gold v2 en [`tablero/data/v2/`](../tablero/data/v2/) (20 tablas con hash y conteo validados), más un snapshot separado del Gold Kinesis/EMR en [`tablero/data/aws-flow-summary.json`](../tablero/data/aws-flow-summary.json).
 **Esquema de datos:** `1.0` (Publicación `2.0` con soporte demográfico)
+
+### Release actual preparado (1-dic-2026)
+
+El empaquetador estricto generó localmente `v2-20261201-4cb28fc4`: 20 tablas Gold, 30,320 filas, HTML de 12,298,491 bytes y SHA-256 `4cb28fc49f59e1035cf817c5b30c314acf772723a3df0115e8a0ec3fa429811e`. El manifiesto de origen tiene SHA-256 `dde7ffe816a227ec9504d888070ad9e8e83f44f2ebe36645b09049c9af0e752b`. El artefacto está preparado localmente en `/tmp/dashboard-release-current-20261201/`; todavía no se registra como publicado. El dashboard empaquetado contiene el piloto ResStock actualmente disponible y no los resultados del procesamiento global Scale-10k, que sigue en curso.
 
 ---
 
@@ -52,7 +56,7 @@ python3 scripts/publicar_tablero_s3.py \
 
 **Mecanismos de seguridad estricta y atomicidad local:**
 - **Rechazo de sobreescritura:** Para garantizar la inmutabilidad y trazabilidad de releases históricos, el script exige que el directorio de salida sea nuevo y no exista previamente.
-- **Resolución estricta anti-symlinks y no-escape:** Antes de leer cualquier insumo, la función `verify_safe_file_within_root` inspecciona `manifest.json`, cada una de las 11 tablas, `index.html`, `styles.css` y cada módulo JavaScript, comprobando que ni el archivo ni ningún componente de su ruta sean symlinks y que sus destinos resueltos residan estrictamente dentro de sus directorios raíz (`web/` o `data/`).
+- **Resolución estricta anti-symlinks y no-escape:** Antes de leer cualquier insumo, la función `verify_safe_file_within_root` inspecciona `manifest.json`, cada una de las 20 tablas, `index.html`, `styles.css` y cada módulo JavaScript, comprobando que ni el archivo ni ningún componente de su ruta sean symlinks y que sus destinos resueltos residan estrictamente dentro de sus directorios raíz (`web/` o `data/`).
 - **Staging atómico y verificación pre-rename:** El script genera el release en un directorio temporal hermano oculto (`.staging_...`). Antes de proceder con el renombrado final, vuelve a leer desde el disco `index.html` y `release_manifest.json` y verifica que:
   1. El tamaño y hash SHA-256 del HTML leído correspondan exactamente al empaquetado y a lo declarado en el manifiesto.
   2. El manifiesto parsee correctamente y declare el mismo `release_id` y `proposed_object_key`.
@@ -61,7 +65,7 @@ python3 scripts/publicar_tablero_s3.py \
 ### Paso 2: Validación estricta del contrato de datos v2
 
 Antes de compilar el artefacto, el script valida rigurosamente:
-1. **Inventario contractual de 11 tablas:** Comprueba la presencia exacta de `gold_eia_monthly`, `gold_resstock_monthly`, `gold_resstock_pattern`, `gold_resstock_pattern_aggregate`, `gold_resstock_profile_summary`, `gold_climate`, `gold_demography_state_year`, `gold_anomaly_candidates`, `gold_anomaly_synthetic_eval`, `gold_forecast_metrics` y `gold_forecast_series`. No se permiten tablas faltantes ni sobrantes.
+1. **Inventario contractual de 20 tablas:** Comprueba la presencia exacta de `gold_eia_monthly`, `gold_resstock_state_annual`, `gold_resstock_monthly`, `gold_resstock_pattern`, `gold_resstock_pattern_aggregate`, `gold_resstock_profile_summary`, `gold_climate`, `gold_demography_state_year`, `gold_anomaly_candidates`, `gold_anomaly_synthetic_eval`, `gold_forecast_metrics`, `gold_forecast_series`, `gold_climate_noaa_monthly`, `gold_climate_resstock_hourly`, `gold_resstock_daily`, `gold_eia930_hourly`, `gold_ml_state_forecast`, `gold_ml_state_metrics`, `gold_resstock_anomaly_metrics` y `gold_resstock_anomaly_cases`. No se permiten tablas faltantes ni sobrantes.
 2. **Campos obligatorios por tabla:** Exige `file`, `bytes`, `sha256` y `rows` en cada entrada del manifiesto, sin admitir omisiones.
 3. **Integridad de datos:** Compara el tamaño exacto en bytes, el SHA-256 de cada archivo, parsea los contenidos como JSON y comprueba que la cantidad de registros sea exacta.
 4. **Estado QC del manifiesto:** Exige que `failed_rules == 0` y que el estatus de calidad sea `VALID` o `VALID_WITH_WARNINGS`.
@@ -72,7 +76,7 @@ Al finalizar el empaquetado local, la carpeta de release contiene:
 
 1. **`index.html`:**
    - Archivo HTML autocontenido (~9.1 MB).
-   - Integra las 11 tablas Gold (20,858 registros en total).
+   - Integra las 20 tablas Gold del manifiesto actual; el total de registros se toma de ese manifiesto.
    - Funciona de manera autónoma en cualquier navegador sin realizar llamadas HTTP externas.
 2. **`release_manifest.json`:**
    - Manifiesto reproducible con metadatos del release:
@@ -103,7 +107,7 @@ python3 -m http.server 8080 -d /tmp/omar-dashboard-release-v2-2026-11-26-traceab
 - Contiene 11 tablas Gold derivadas y 20,858 filas. La exportación no incluye los archivos crudos.
 - Esta verificación es local; no afirma que el objeto ya exista en S3.
 
-### Publicación S3 confirmada (26-nov-2026)
+### Publicación S3 confirmada (26-nov-2026; historial)
 
 Se subieron 14 artefactos derivados a `us-east-1`: los 11 JSON Gold v2 y `manifest.json` bajo `gold/v2/releases/v2-20261126-09a014f6/`; `index.html` y `release_manifest.json` bajo `site/releases/v2-20261126-09a014f6/`. El HTML local mide 9,170,600 bytes y su SHA-256 se registra arriba; el manifiesto Gold enumera 11 tablas y 20,858 filas.
 
