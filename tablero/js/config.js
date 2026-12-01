@@ -20,6 +20,10 @@ export const TABLES = {
     columns: ['state_code', 'year', 'models', 'total_mwh', 'mean_kwh', 'housing_types'],
     source: 'resstock',
   },
+  gold_resstock_daily: {
+    columns: ['bldg_id', 'date', 'state_code', 'housing_type', 'kwh', 'intervals', 'day_type', 'season'],
+    source: 'resstock',
+  },
   gold_resstock_monthly: {
     columns: ['bldg_id', 'source_period', 'kwh_month', 'state_code', 'housing_type'],
     source: 'resstock',

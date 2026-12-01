@@ -144,7 +144,7 @@ def validate_paths(input_dir: str, output_dir: str, overwrite: bool) -> Tuple[st
         if (
             manifest.get("schema_version") not in ("1.0", "2.0")
             or manifest.get("generator_script") != "scripts/generar_datos_tablero.py"
-            or actual_files not in (PREVIOUS_EXPECTED_FILES, EXPECTED_OUTPUT_FILES, EXPECTED_OUTPUT_FILES_V2, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json"}, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json", "gold_climate_noaa_monthly.json"}, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json", "gold_climate_noaa_monthly.json", "gold_climate_resstock_hourly.json"})
+            or actual_files not in (PREVIOUS_EXPECTED_FILES, EXPECTED_OUTPUT_FILES, EXPECTED_OUTPUT_FILES_V2, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json"}, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json", "gold_climate_noaa_monthly.json"}, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json", "gold_climate_noaa_monthly.json", "gold_climate_resstock_hourly.json"}, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json", "gold_climate_noaa_monthly.json", "gold_climate_resstock_hourly.json", "gold_resstock_daily.json"})
         ):
             raise ValueError(
                 "--overwrite solo reemplaza una exportación Gold reconocida sin archivos adicionales; "
@@ -216,6 +216,39 @@ def verify_demography_source(demografia_dir: str) -> Tuple[Dict[str, Any], List[
         })
 
     return meta, sources_inventory
+
+
+FEDERAL_HOLIDAYS_2018 = {
+    "2018-01-01", "2018-01-15", "2018-02-19", "2018-05-28", "2018-07-04",
+    "2018-09-03", "2018-10-08", "2018-11-12", "2018-11-22", "2018-12-25",
+}
+
+
+def generate_gold_resstock_daily(df_resstock, df_meta):
+    """Resume días civiles completos con el calendario federal observado de la OPM."""
+    metadata = prepare_resstock_metadata_timezones(df_meta, set(df_resstock["bldg_id"]))
+    data = df_resstock.merge(metadata, on="bldg_id", validate="many_to_one")
+    start = data["timestamp_fin_local"] + pd.Timedelta(hours=5, minutes=-15)
+    data["start_utc"] = start.dt.tz_localize("UTC")
+    rows = []
+    for zone, profiles in data.groupby("time_zone"):
+        dates = pd.date_range("2018-01-01", "2019-01-01", freq="D", tz=zone)
+        expected = {
+            left.strftime("%Y-%m-%d"): int((right - left) / pd.Timedelta(minutes=15))
+            for left, right in zip(dates[:-1], dates[1:])
+        }
+        daily = profiles.assign(date=profiles["start_utc"].dt.tz_convert(zone).dt.strftime("%Y-%m-%d"))
+        daily = daily.groupby(["bldg_id", "estado", "tipo_vivienda", "date"])["electricidad_kwh"].agg(["sum", "count"])
+        for (profile, state, housing, date), (kwh, count) in daily.iterrows():
+            if count != expected.get(date):
+                continue
+            day = pd.Timestamp(date)
+            kind = "holiday" if date in FEDERAL_HOLIDAYS_2018 else "weekend" if day.dayofweek >= 5 else "weekday"
+            season = ("winter", "spring", "summer", "autumn")[(day.month % 12) // 3]
+            rows.append(dict(bldg_id=int(profile), state_code=state, housing_type=housing,
+                             date=date, kwh=round(float(kwh), 4), intervals=int(count),
+                             day_type=kind, season=season))
+    return sorted(rows, key=lambda row: (row["date"], row["bldg_id"]))
 
 
 def generate_gold_climate_resstock(df_resstock, df_meta, climate_rows):
@@ -1383,6 +1416,8 @@ def main() -> int:
             )
 
         if is_v2:
+            payloads["gold_resstock_daily"] = (generate_gold_resstock_daily(df_resstock, df_meta),
+                "gold_resstock_daily.json", ["bldg_id", "date"])
             payloads["gold_climate_resstock_hourly"] = (
                 generate_gold_climate_resstock(df_resstock, df_meta, records_climate),
                 "gold_climate_resstock_hourly.json", ["timestamp_utc"]
@@ -1431,6 +1466,7 @@ def main() -> int:
             "climate": "2018-01-01 to 2018-01-07, 2 point locations in Colorado (Denver, Grand Junction), ERA5-Land hourly"
         }
         if is_v2:
+            tables_meta["gold_resstock_daily"]["source_calendar"] = "https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/"
             coverage_summary["climate_noaa_monthly"] = "2020-01 through 2025-12, 50 states; DC excluded; HDD/CDD unavailable for AK and HI"
             tables_meta["gold_climate_noaa_monthly"]["source_sha256"] = noaa_digest
             coverage_summary["resstock_state_annual"] = "AMY 2018, weighted annual electricity use, 50 states and DC"

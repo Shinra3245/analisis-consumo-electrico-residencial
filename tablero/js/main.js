@@ -6,7 +6,7 @@ import { isoHouse } from './iso.js';
 const ico = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const VIEWS = [
   { id: 'resumen', label: 'Resumen', short: 'Resumen', icon: ico('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'), q: 'Cuánta electricidad se vende a los hogares y de dónde salen los datos.' },
-  { id: 'patrones', label: 'Patrones de consumo', short: 'Patrones', icon: ico('<path d="M3 17l5-6 4 3 5-8 4 5"/><path d="M3 21h18"/>'), q: 'Cambios por mes, tipo de vivienda y hora del día.' },
+  { id: 'patrones', label: 'Patrones de consumo', short: 'Patrones', icon: ico('<path d="M3 17l5-6 4 3 5-8 4 5"/><path d="M3 21h18"/>'), q: 'Explora el consumo por hora, día, mes y temporada.' },
   { id: 'clima', label: 'Clima', short: 'Clima', icon: ico('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>'), q: 'Compara el clima mensual con las ventas residenciales de electricidad.' },
   { id: 'anomalias', label: 'Meses atípicos', short: 'Atípicos', icon: ico('<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/>'), q: 'Meses con cambios fuera de lo habitual, para revisar.' },
   { id: 'estimaciones', label: 'Estimaciones', short: 'Estimar', icon: ico('<path d="M3 20V8M9 20V4M15 20v-9M21 20V12"/>'), q: 'Comparación del cálculo con ventas reales de meses anteriores.' },
@@ -134,9 +134,9 @@ function slot(fn, aria) {
   charts.push({ id, fn });
   return `<div class="chart-slot" id="${id}"><div class="skel" role="status" aria-label="Cargando gráfica"></div></div>`;
 }
-function dataTable(head, rows, max = 80, open = false) {
+function dataTable(head, rows, max = 80, openLabel = '') {
   const body = rows.slice(0, max).map((r) => `<tr>${r.map((c, i) => `<td${typeof c === 'number' ? ' class="n"' : ''}>${typeof c === 'number' ? nf(c, 2) : esc(c)}</td>`).join('')}</tr>`).join('');
-  return `<details class="data"${open ? ' open' : ''}><summary>${open ? 'Datos mensuales' : 'Ver tabla de datos'}${rows.length > max ? ` (primeros ${max})` : ''}</summary><div class="tbl-wrap"><table class="t"><thead><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div></details>`;
+  return `<details class="data"${openLabel ? ' open' : ''}><summary>${esc(openLabel || 'Ver tabla de datos')}${rows.length > max ? ` (primeros ${max})` : ''}</summary><div class="tbl-wrap"><table class="t"><thead><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div></details>`;
 }
 const card = ({ id, q, accent = 'none', body, chips = '', limit = '', more = '', cls = '' }) => `<section class="card accent-${accent} ${cls}" ${id ? `aria-labelledby="h-${id}"` : ''}><header class="card-h"><h2 id="h-${id}">${esc(q)}</h2></header><div class="card-b">${body}</div>${limit ? `<p class="limit"><span class="limit-i" aria-hidden="true">i</span><span>${limit}</span></p>` : ''}${more ? `<details class="more"><summary>Más detalle</summary><p>${more}</p></details>` : ''}${chips ? `<div class="chips" aria-label="Fuente y unidades">${chips}</div>` : ''}</section>`;
 const empty = (title, text, extra = '', err = false) => `<div class="empty ${err ? 'err' : ''}" role="status"><strong>${esc(title)}</strong>${text}${extra}</div>`;
@@ -329,6 +329,65 @@ const YCOL = ['#c9dcf7', '#a8c5f0', '#86addf', '#6595d3', '#437dc4', '#2b67b5', 
 const TYPE_COL = { 'Single-Family Detached': '#0f8a6d', 'Single-Family Attached': '#6d4fd1', 'Mobile Home': '#d98a1f', 'Multi-Family with 2 - 4 Units': '#2b8fc4', 'Multi-Family with 5+ Units': '#6b7280' };
 const typeCol = (t) => TYPE_COL[t] || '#6b7280';
 
+function patternCalendar() {
+  const table = 'gold_resstock_daily';
+  const opts = { id: 'patrones-calendario', q: 'Consumo diario de viviendas simuladas', accent: 'res' };
+  const unavailable = needTables([table], 'patrones diarios de ResStock');
+  if (unavailable) return card({ ...opts, body: unavailable });
+  const rows = rowsOf(table).filter(r =>
+    (state.st === 'ALL' || r.state_code === state.st) &&
+    (state.type === 'ALL' || r.housing_type === state.type) &&
+    r.date >= state.startDate && r.date <= state.endDate);
+  if (!rows.length) return card({ ...opts, body: empty('Sin días para este filtro',
+    'El piloto cubre Colorado y Nueva York en 2018. Elige un tipo de vivienda incluido en la muestra.') });
+
+  const group = (key) => {
+    const result = new Map();
+    for (const row of rows) {
+      const value = result.get(row[key]) || { records: 0, sum: 0 };
+      value.records++;
+      value.sum += row.kwh;
+      result.set(row[key], value);
+    }
+    return result;
+  };
+  const mean = ({ sum, records }) => sum / records;
+  const summary = (key, labels) => {
+    const values = group(key);
+    return Object.entries(labels).filter(([id]) => values.has(id)).map(([id, label]) => {
+      const value = values.get(id);
+      return [label, nf(mean(value), 2), value.records];
+    });
+  };
+  const base = Date.parse(rows[0].date);
+  const days = [...group('date')].map(([date, value]) => ({
+    x: (Date.parse(date) - base) / 86400000, y: mean(value),
+    tip: `${dateLabel(date)} · ${nf(mean(value), 2)} kWh · ${value.records} viviendas`,
+  }));
+  const dailyPlot = slot(width => {
+    const step = Math.ceil(days.length / (width < 500 ? 4 : 7));
+    const xTicks = days.filter((_, i) => i % step === 0).map(({ x }) => ({
+      x, label: new Date(base + x * 86400000).toISOString().slice(5, 10),
+    }));
+    return lineChart({ width, height: 235, xTicks, aria: 'Consumo eléctrico medio por día en kWh',
+      series: [{ name: 'Consumo medio por vivienda (kWh)', color: '#0f8a6d', points: days,
+        markers: days.length < 15 }] });
+  });
+  const cols = ['Grupo', 'Promedio (kWh/vivienda/día)', 'Días de vivienda'];
+  return card({ ...opts, body:
+    `<p class="sub">${esc(stateName(state.st))} · ${days.length} días · ${new Set(rows.map(r => r.bldg_id)).size} perfiles del piloto</p>` +
+    dailyPlot +
+    '<h3>Por temporada</h3>' + dataTable(cols, summary('season', {
+      winter: 'Invierno (dic–feb)', spring: 'Primavera (mar–may)', summer: 'Verano (jun–ago)', autumn: 'Otoño (sep–nov)',
+    }), 4, 'Comparación por temporada') +
+    '<h3>Por tipo de día</h3>' + dataTable(cols, summary('day_type', {
+      weekday: 'Lunes a viernes', weekend: 'Fin de semana', holiday: 'Festivo federal observado',
+    }), 3, 'Comparación por tipo de día'),
+    limit: 'ResStock 2018 · días completos en hora local. Cada día de cada vivienda cuenta como una observación.',
+    more: 'Los festivos se clasifican según el calendario federal de la OPM. Los resultados describen la muestra del piloto.',
+  });
+}
+
 function viewPatrones() {
   const out = [];
   const isIndividual = Boolean(state.profile && state.profile !== 'ALL');
@@ -369,7 +428,7 @@ function viewPatrones() {
         limit: 'ResStock 2018 · promedio de viviendas simuladas de todos los tipos.',
       }));
     }
-  } else out.push(patternP2());
+  } else out.push(state.gran === 'daily' ? patternCalendar() : patternP2());
   return out.join('');
 }
 
@@ -768,7 +827,7 @@ function stateClimateCard() {
           return [monthLabel(r.period), nf(r.temperature_mean_c, 1), nf(r.precipitation_mm, 1),
             nf(r.hdd), nf(r.cdd), displayStatus[r.climate_data_status] || 'Consultar cobertura',
             sale ? nf(sale.mwh, 2) + (sale.status === 'Final' ? '' : ' · provisional') : '—'];
-        }), rows.length, true),
+        }), rows.length, 'Datos mensuales'),
     limit: 'Fuentes NOAA/NCEI y EIA. La comparación mensual aporta contexto climático.',
     more: 'Los grados-día describen cuánto frío o calor acumuló el mes. El guion indica un dato no disponible.',
   });
@@ -970,7 +1029,7 @@ function rules() {
   if (v === 'patrones') { R.source = off('Esta vista ya muestra por separado cada fuente.'); R.prelim = off('El estado de publicación se indica junto a las ventas EIA.'); if (state.gran === 'monthly') R.prelim = on; }
   if (v === 'clima') { R.type = off('El clima no se divide por tipo de vivienda.'); R.source = off('Esta vista muestra únicamente temperaturas.'); R.gran = off('NOAA se muestra por mes y Open-Meteo por hora.'); R.prelim = off('La fuente climática no usa datos definitivos o provisionales.'); R.profile = off('El clima no se divide por vivienda.'); }
   if (v === 'calidad') { R.type = off('Esta vista muestra el alcance completo de las fuentes.'); R.gran = off('Aquí se muestran todos los periodos disponibles.'); R.prelim = off('Los datos confirmados y provisionales aparecen juntos.'); R.profile = off('Esta vista no se limita a una vivienda.'); R.period = off('Aquí se muestra todo el periodo disponible.'); }
-  if (v === 'patrones' && state.gran === 'monthly') R.profile = off('Elige una vivienda en la gráfica por hora.');
+  if (v === 'patrones' && state.gran !== 'hourly') R.profile = off('Elige una vivienda en la gráfica por hora.');
   // Estado: si la vista depende de ResStock/clima y el estado no existe, se explica, no se oculta
   return R;
 }
@@ -1155,7 +1214,7 @@ function renderFilters() {
       ...ps.map((p, i) => [p.bldg_id, `Muestra ${i + 1} · ${housingTypeName(p.housing_type)} · ${jurisdictionName(p.state_code)}`])
     ], state.profile || 'ALL', R.profile), 'El promedio o una vivienda concreta.', R.profile),
     fld('f-source', 'Mostrar datos de', sel('f-source', [['ALL', 'Todas las fuentes'], ['eia', 'Ventas · EIA'], ['res', 'Viviendas simuladas · ResStock'], ['clim', 'Temperatura · Open-Meteo'], ['demo', 'Población + ventas · Census y EIA']], state.source, R.source), '', R.source),
-    fld('f-gran', 'Frecuencia', sel('f-gran', [['monthly', 'Por mes' + (state.view === 'clima' ? ' (no aplica: 7 días)' : ''), state.view === 'clima'], ['hourly', 'Por hora del día']], state.view === 'clima' ? 'hourly' : state.gran, R.gran), state.view === 'clima' ? 'La temperatura se muestra por hora.' : 'Elige datos mensuales u horarios.', R.gran),
+    fld('f-gran', 'Frecuencia', sel('f-gran', [['monthly', 'Por mes' + (state.view === 'clima' ? ' (no aplica: 7 días)' : ''), state.view === 'clima'], ['hourly', 'Por hora del día'], ...(state.view === 'patrones' && store.manifest?.tables?.gold_resstock_daily ? [['daily', 'Días, temporadas y festivos']] : [])], state.view === 'clima' ? 'hourly' : state.gran, R.gran), state.view === 'clima' ? 'La temperatura se muestra por hora.' : 'Elige la agrupación de los datos.', R.gran),
     fld('f-prelim', 'Datos provisionales de EIA', `<label class="tog"><input type="checkbox" id="f-prelim" ${state.prelim ? 'checked' : ''}> Incluir</label>`, '', R.prelim),
   ].join('');
   $('#filters').innerHTML = html;
