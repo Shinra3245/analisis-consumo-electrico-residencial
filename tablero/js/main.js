@@ -148,7 +148,7 @@ const DATA_LABELS = {
   gold_demography_state_year: 'Población y ventas por habitante', gold_anomaly_candidates: 'Cambios que conviene revisar',
   gold_anomaly_synthetic_eval: 'Prueba del detector', gold_forecast_metrics: 'Evaluación de estimaciones',
   gold_forecast_series: 'Ventas observadas y estimadas',
-  gold_ml_state_forecast: 'Estimaciones del modelo ML por estado', gold_ml_state_metrics: 'Errores del modelo ML por estado',
+  gold_ml_state_forecast: 'Estimaciones del modelo ML por estado', gold_ml_state_metrics: 'Errores del modelo ML por estado', gold_ml_co_projection_2027: 'Proyección 2027 de Colorado',
   gold_resstock_anomaly_metrics: 'Prueba del detector en viviendas simuladas', gold_resstock_anomaly_cases: 'Casos del detector en viviendas simuladas',
 };
 const pendingTables = (names) => `<ul class="friendly-list">${names.map((n) => `<li>${esc(DATA_LABELS[n] || 'Información de esta sección')}: ${statusLabel(n)}</li>`).join('')}</ul>`;
@@ -950,7 +950,8 @@ function viewEstimaciones() {
     ${card({ id: 'E2', q: 'Comparación con el año anterior', accent: 'none', body: `<div class="big">${nf(naiveMetric, 2)}<span class="unit">%</span></div><p class="sub">El modelo tuvo menor error en ${nf(nWins)} de ${nf(byState.length)} estados.</p>`, chips: chip('eia', ['referencia: mismo mes del año previo']), limit: 'La referencia supone que se repetirá el patrón del año anterior.' })}
     ${card({ id: 'E3', q: 'Periodo revisado', accent: 'none', body: `<div class="big">24<span class="unit">meses</span></div><p class="sub">${stateLabel} · ene 2024–dic 2025</p>`, chips: chip('eia', ['ventas definitivas']), limit: 'El resultado describe este periodo; puede variar en otros años.' })}</div>`
     + card({ id: 'E4', q: `Ventas observadas y estimadas · ${stateLabel}`, accent: 'eia', body: chart + lineTable, chips: chip('eia', ['MWh', 'comparación mensual']), limit: 'No representa un pronóstico de 2026 o años futuros.', more: 'El modelo aprende de los años 2018–2023 y se compara con los datos reales de 2024–2025.' })
-    + mlStateSection();
+    + mlStateSection()
+    + (state.st === 'CO' ? coProjectionSection() : '');
 }
 
 /* ---------- Bloque 3: modelo ML estatal (backtest con origen móvil) ---------- */
@@ -1003,6 +1004,37 @@ function mlStateSection() {
     ${card({ id: 'E6', q: '¿Gana a los dos métodos simples?', accent: 'none', body: `<div class="big">${nf(wins)}<span class="unit">de ${nf(test.length)}</span></div><p class="sub">${st === 'ALL' ? 'estados donde el modelo tuvo menor error que ambos' : (wins ? 'Sí, en este estado' : 'No, en este estado')}</p>`, chips: chip('eia', ['comparación en los mismos meses']), limit: `Error total 2025: modelo ${nf(pooled('ml_primary'), 2)}% · repetición del año anterior ${nf(pooled('naive'), 2)}%.`, more: 'El criterio del proyecto exige superar a ambos métodos simples. En el total de 2025 no se cumple.' })}
     ${card({ id: 'E7', q: 'Con datos de clima', accent: 'none', body: `<div class="big">${climMed == null ? '—' : nf(climMed, 2)}<span class="unit">%</span></div><p class="sub">Variante exploratoria · ${stateLabel}</p>`, chips: '<span class="chip clim"><i></i><b>NOAA nClimDiv</b> · normales y anomalía del año previo</span>', limit: 'Es una segunda mirada a 2025: no sustituye al modelo principal.', more: 'Usa las normales climáticas del periodo de entrenamiento y cómo se desvió el clima del mismo mes del año anterior; nunca el clima del mes estimado.' })}</div>`
     + card({ id: 'E8', q: `Modelo ML frente a ventas registradas · ${stateLabel}`, accent: 'res', body: chart + tbl, chips: chip('eia', ['MWh', 'validación 2024 y prueba 2025']), limit: 'Evaluación de meses pasados; no es un pronóstico de 2026.', more: 'Detalle y reglas de evaluación en docs/modelo-ml-y-anomalias.md.' });
+}
+
+/* ---------- Proyección futura 2027 · solo Colorado (separada de la evaluación 2024–2025) ---------- */
+const CO_STATUS = { provisional: 'Provisional (EIA)', estimated: 'Estimado por el modelo', projected: 'Proyección' };
+function coProjectionSection() {
+  const err = needTables(['gold_ml_co_projection_2027'], 'proyección 2027 de Colorado');
+  if (err) return card({ id: 'P1', q: 'Proyección 2027 · Colorado', body: err });
+  const all = rowsOf('gold_ml_co_projection_2027').filter((r) => r.state_code === 'CO');
+  const inp = all.filter((r) => r.row_type === 'input_2026');
+  const proj = all.filter((r) => r.row_type === 'projection_2027');
+  if (proj.length !== 12 || inp.length !== 12) return card({ id: 'P1', q: 'Proyección 2027 · Colorado', body: empty('Información no disponible por ahora', 'La proyección no tiene los doce meses esperados, por eso no se muestra.', '', true) });
+  const total = proj.reduce((s, r) => s + r.value_mwh, 0);
+  const est = inp.filter((r) => r.value_status === 'estimated');
+  const maxDiff = Math.max(...proj.map((r) => Math.abs(r.sensitivity_mwh / r.value_mwh - 1) * 100));
+  const periods = [...inp, ...proj].map((r) => r.period);
+  const mk = (rows, name, color, dash) => ({ name, color, dash, markers: true, points: rows.map((r) => ({ x: periods.indexOf(r.period), y: r.value_mwh, tip: `${monthLabel(r.period)} · ${name}: ${nf(r.value_mwh)} MWh` })) });
+  const chart = slot((w) => lineChart({
+    width: w, height: w < 480 ? 280 : 330,
+    series: [mk(inp.filter((r) => r.value_status === 'provisional'), 'Ventas 2026 provisionales', 'var(--eia)'), mk(est, 'Meses 2026 estimados', 'var(--ink-2)', '2 3'), mk(proj, 'Proyección 2027', 'var(--res)', '8 3')],
+    xTicks: periods.map((p, i) => ({ p, i })).filter(({ i }) => i % (w < 480 ? 6 : 3) === 0).map(({ p, i }) => ({ x: i, label: monthLabel(p) })),
+    xDomain: [0, periods.length - 1], yLabel: 'Ventas de electricidad (MWh)', xLabel: 'Mes', zeroBase: false, yFmt: (v) => cmp(v),
+    aria: 'Ventas residenciales de Colorado: 2026 con meses provisionales y estimados, y proyección mensual de 2027.',
+  }));
+  const tbl = dataTable(['Mes', 'Estado del dato', 'Ventas (MWh)', 'Depende de meses 2026 estimados'],
+    [...inp, ...proj].map((r) => [monthLabel(r.period), CO_STATUS[r.value_status], nf(r.value_mwh),
+      r.row_type === 'input_2026' ? '—' : (r.dependency_scope === 'direct_lag12_and_annual_anchor' ? 'Sí, directamente y por el total de 2026' : 'Sí, por el total de 2026')]), 48);
+  return `<div class="banner warn" role="note"><strong>Proyección futura, solo Colorado.</strong> No es la evaluación de 2024–2025 de arriba, que se conserva sin cambios. Los 12 meses de 2027 dependen de ${nf(est.length)} meses de 2026 que EIA aún no publica y que el modelo estimó (sep–dic 2026).</div>`
+    + `<div class="grid g3">${card({ id: 'P1', q: 'Ventas proyectadas en 2027', accent: 'res', body: `<div class="big">${cmp(total)}<span class="unit">MWh</span></div><p class="sub">Colorado · suma de 12 meses</p>`, chips: chip('eia', ['MWh', 'proyección']), limit: 'Estimación del modelo ML, que no demostró mejorar al método simple; sin validación posterior.' })}
+    ${card({ id: 'P2', q: 'Datos de 2026 usados', accent: 'none', body: `<div class="big">${nf(inp.length - est.length)} + ${nf(est.length)}<span class="unit">meses</span></div><p class="sub">ene–ago provisionales de EIA + sep–dic estimados</p>`, chips: chip('eia', ['EIA-861M', 'corte 17-nov-2026']), limit: 'Ningún mes de 2026 es definitivo; EIA puede revisar los provisionales. No se usaron ceros.' })}
+    ${card({ id: 'P3', q: 'Sensibilidad a los meses estimados', accent: 'none', body: `<div class="big">${nf(maxDiff, 1)}<span class="unit">% máx.</span></div><p class="sub">cambio mensual con otro escenario para sep–dic 2026</p>`, chips: chip('eia', ['escenario alterno']), limit: 'Escenario alterno: 2025 por la razón acumulada ene–ago 2026 / ene–ago 2025.' })}</div>`
+    + card({ id: 'P4', q: 'Colorado · proyección mensual 2027', accent: 'res', body: chart + tbl, chips: chip('eia', ['MWh', 'proyección 2027']), limit: 'Proyección, no observación. Los valores estimados de 2026 son entradas del modelo, no datos de EIA.', more: 'Mismo Random Forest con referencia estacional de la evaluación histórica, entrenado con meses definitivos hasta 2025. Trazabilidad en docs/proyeccion-co-2027.md.' });
 }
 
 /* ---------- Bloque 3: anomalías en viviendas simuladas (evaluación sintética) ---------- */

@@ -73,7 +73,7 @@ EXPECTED_OUTPUT_FILES_V2 = EXPECTED_OUTPUT_FILES | {
 KNOWN_V2_FILES = EXPECTED_OUTPUT_FILES_V2 | {
     "gold_resstock_state_annual.json", "gold_climate_noaa_monthly.json", "gold_climate_resstock_hourly.json",
     "gold_resstock_daily.json", "gold_eia930_hourly.json", "gold_ml_state_forecast.json",
-    "gold_ml_state_metrics.json", "gold_resstock_anomaly_metrics.json", "gold_resstock_anomaly_cases.json",
+    "gold_ml_state_metrics.json", "gold_ml_co_projection_2027.json", "gold_resstock_anomaly_metrics.json", "gold_resstock_anomaly_cases.json",
 }
 
 

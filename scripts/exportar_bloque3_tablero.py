@@ -26,6 +26,8 @@ ML_METR = "ml_metricas_por_estado_r2.csv"
 AN_METR = "anomalias_resstock_metricas_v1.csv"
 AN_CASOS = "anomalias_resstock_casos_v1.csv"
 ML_RES = "ml_resumen_r2.json"
+PROY_CSV = "ml_proyeccion_co_2027_r1.csv"
+PROY_RES = "ml_proyeccion_co_2027_resumen_r1.json"
 AN_RES = "anomalias_resstock_resumen_v1.json"
 
 # Modelos que se publican: dos baselines, el primario y la variante exploratoria con clima.
@@ -96,9 +98,24 @@ def tabla_casos():
     return out
 
 
+def tabla_proyeccion_co():
+    """Proyeccion futura 2027 solo CO (scripts/proyeccion_co_2027.py); no mezcla la evaluacion 2024-2025."""
+    out = []
+    for r in leer_csv(PROY_CSV):
+        if r["state_code"] != "CO":
+            raise SystemExit("La proyeccion 2027 debe contener unicamente Colorado")
+        dep = {"True": True, "": None}[r["depends_on_estimated_2026"]]
+        out.append({"period": r["period"], "state_code": r["state_code"], "row_type": r["row_type"],
+                    "value_mwh": num(r["value_mwh"]), "value_status": r["value_status"],
+                    "depends_on_estimated_2026": dep, "dependency_scope": r["dependency_scope"] or None,
+                    "seasonal_anchor_mwh": num(r["seasonal_anchor_mwh"]), "sensitivity_mwh": num(r["sensitivity_mwh"])})
+    return sorted(out, key=lambda f: f["period"])
+
+
 TABLAS = {
     "gold_ml_state_forecast": ("gold_ml_state_forecast.json", ["partition", "state_code", "period"], tabla_forecast, [ML_PRED]),
     "gold_ml_state_metrics": ("gold_ml_state_metrics.json", ["partition", "state_code"], tabla_metricas_ml, [ML_METR]),
+    "gold_ml_co_projection_2027": ("gold_ml_co_projection_2027.json", ["period"], tabla_proyeccion_co, [PROY_CSV, PROY_RES]),
     "gold_resstock_anomaly_metrics": ("gold_resstock_anomaly_metrics.json", ["eval_set", "category", "magnitude"],
                                       tabla_metricas_anomalias, [AN_METR]),
     "gold_resstock_anomaly_cases": ("gold_resstock_anomaly_cases.json", ["case_id"], tabla_casos, [AN_CASOS]),
@@ -120,6 +137,7 @@ def resumen_bloque3():
                           "Seasonal Naive (5.34) beats ml_ancla (5.47) and ml_ancla_clima (5.40).",
             "hyperparameters": ml["hiperparametros_elegidos_en_validacion"],
             "backtest_not_projection": True},
+        "co_projection_2027": json.loads((FUENTE / PROY_RES).read_text(encoding="utf-8")),
         "resstock_anomalies": {
             "profiles": an["conjuntos"], "calibration_state": "NY", "evaluation_state": "CO",
             "parameters": an["parametros_elegidos"], "method": an["metodo"],

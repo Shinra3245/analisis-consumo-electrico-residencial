@@ -1,0 +1,81 @@
+{
+  "ronda": "r1",
+  "estado": "CO",
+  "anio_proyeccion": 2027,
+  "modelo": "ml_ancla (Random Forest + referencia estacional)",
+  "reutiliza": [
+    "scripts/modelo_ml_consumo_estatal.py",
+    "datos/analitica_v2/ml_resumen_r2.json (hiperparametros)"
+  ],
+  "hiperparametros": {
+    "min_samples_leaf": 20,
+    "max_features": 0.2
+  },
+  "entrenamiento_objetivos": [
+    2021,
+    2025
+  ],
+  "filas_entrenamiento": 3060,
+  "semilla": 42,
+  "n_arboles": 300,
+  "corte_eia": {
+    "archivo": "datos/eia_residencial_mensual.csv",
+    "sha256": "dff80ba19688732949ef340046e1257eab4bb1e206b0480162b7ed61fba9f93a",
+    "fuente": "EIA-861M Monthly-States, sector RES; consulta 2026-11-17 (datos/README.md)",
+    "ultimo_mes_final_co": "2025-12",
+    "meses_2026_publicados_provisionales": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08"
+    ],
+    "meses_2026_faltantes": [
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "meses_2026_finales": []
+  },
+  "tratamiento_2026": {
+    "ene_ago": "valores preliminares EIA sin ajuste (provisionales)",
+    "sep_dic": "estimados con el mismo modelo (objetivo 2026, origen dic 2025); no se usan ceros ni observaciones inventadas",
+    "estimados_mwh": {
+      "2026-09": 1742208.10431,
+      "2026-10": 1462894.49915,
+      "2026-11": 1473804.58913,
+      "2026-12": 1724028.81004
+    },
+    "smape_modelo_vs_preliminares_ene_ago_2026_pct": 6.72896619971
+  },
+  "dependencia": "Los 12 meses de 2027 dependen de las estimaciones sep-dic 2026 (ancla anual y crecimiento de 2026); sep-dic 2027 ademas las usan directamente como rezago de 12 meses.",
+  "sensibilidad": {
+    "escenario": "sep-dic 2026 = 2025 x razon preliminar acumulada ene-ago 2026 / ene-ago 2025",
+    "razon": 1.02447982784,
+    "diferencia_abs_max_pct": 0.700074730226,
+    "diferencia_media_pct": 0.331000325377,
+    "total_2027_principal_mwh": 21013150.4366,
+    "total_2027_sensibilidad_mwh": 21081629.5818
+  },
+  "verificacion_reutilizacion": {
+    "max_dif_features_vs_pipeline": 0.0,
+    "max_dif_relativa_pred_2025_vs_r2": 3.05275804635e-11
+  },
+  "evaluacion_historica_conservada": "datos/analitica_v2/ml_predicciones_estatales_r2.csv y ml_metricas_por_estado_r2.csv (2024-2025) sin cambios",
+  "versiones": {
+    "pandas": "3.0.3",
+    "numpy": "2.5.5",
+    "scikit-learn": "1.9.1"
+  },
+  "advertencias": [
+    "Proyeccion futura sin validacion posterior: no es la evaluacion historica 2024-2025.",
+    "El modelo no demostro mejorar a la repeticion del anio anterior (docs/modelo-ml-y-anomalias.md).",
+    "Los meses preliminares de 2026 pueden ser revisados por EIA.",
+    "El modelo se entrena solo con meses Final (hasta 2025); 2026 entra unicamente como entrada de rezago/ancla.",
+    "Solo Colorado: no se proyecta ningun otro estado."
+  ]
+}
