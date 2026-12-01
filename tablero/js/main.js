@@ -966,6 +966,9 @@ function historicalReplayCard() {
         <div><dt>Lecturas reproducidas</dt><dd id="replay-count">0</dd></div>
         <div><dt>Consumo acumulado</dt><dd id="replay-energy">0 kWh</dd></div>
       </dl>
+      <h3>Consumo por día y umbral de aviso</h3>
+      <div id="replay-chart" class="chart-slot"></div>
+      <p id="replay-assessment" class="sub">Inicia la reproducción para ver el primer día.</p>
       <p class="sub">Avisos de prueba <strong id="replay-alerts">0</strong></p>
       <p id="replay-latest" class="sub">Aún no hay avisos.</p>`,
     limit: 'Los indicadores se actualizan en esta demostración con datos simulados de 2018.',
@@ -999,6 +1002,23 @@ function bindHistoricalReplay(main) {
   }
   progress.max = events.length;
   let position = 0, readings = 0, kwh = 0, alerts = 0;
+  const history = [];
+  const chart = main.querySelector('#replay-chart');
+  const assessment = main.querySelector('#replay-assessment');
+  function replayChart(width) {
+    if (!history.length) return '';
+    const xTicks = history.flatMap(({ date, x }, i) => i % (width < 500 ? 5 : 3) === 0
+      ? [{ x, label: date.slice(8, 10) + '/' + date.slice(5, 7) }] : []);
+    return lineChart({ width, height: 235, xTicks, xLabel: 'Fecha local (día/mes)',
+      aria: 'Consumo diario de las cinco viviendas y umbral de aviso en kWh',
+      series: [
+        { name: 'Consumo diario (kWh)', color: '#0f8a6d', points: history, markers: true },
+        { name: 'Umbral de aviso (kWh)', color: '#b45309', dash: '5 4',
+          points: history.map(({ x, threshold }) => ({ x, y: threshold })), markers: true },
+      ],
+    });
+  }
+  charts.push({ id: chart.id, fn: replayChart });
   function updateCounters(date) {
     progress.value = position;
     main.querySelector('#replay-date').textContent = date ? dateLabel(date) : '—';
@@ -1012,13 +1032,20 @@ function bindHistoricalReplay(main) {
   }
   function next() {
     const [date, day] = events[position];
-    if (position >= 7) {
-      const baseline = events.slice(position - 7, position).reduce((sum, [, row]) => sum + row.kwh, 0) / 7;
-      if (baseline > 0 && day.kwh > baseline * 1.5) {
-        alerts++;
-        main.querySelector('#replay-latest').textContent =
-          `${dateLabel(date)} · ${nf(day.kwh, 2)} kWh frente a ${nf(baseline, 2)} kWh habituales.`;
-      }
+    const baseline = position < 7 ? null
+      : events.slice(position - 7, position).reduce((sum, [, row]) => sum + row.kwh, 0) / 7;
+    const threshold = baseline > 0 ? baseline * 1.5 : null;
+    const exceeded = threshold !== null && day.kwh > threshold;
+    history.push({ x: position, y: day.kwh, date, threshold, tip: `${dateLabel(date)} · ${nf(day.kwh, 2)} kWh` });
+    if (history.length > 14) history.shift();
+    chart.innerHTML = replayChart(chart.clientWidth || 600);
+    assessment.textContent = threshold === null
+      ? `${nf(day.kwh, 2)} kWh · reuniendo siete días previos para calcular el umbral.`
+      : `${nf(day.kwh, 2)} kWh · umbral de ${nf(threshold, 2)} kWh · ${exceeded ? 'Aviso activado' : 'Dentro del umbral'}.`;
+    if (exceeded) {
+      alerts++;
+      main.querySelector('#replay-latest').textContent =
+        `Último aviso: ${dateLabel(date)} · ${nf(day.kwh, 2)} kWh superó el umbral de ${nf(threshold, 2)} kWh.`;
     }
     position++;
     readings += day.readings;
@@ -1046,6 +1073,9 @@ function bindHistoricalReplay(main) {
   reset.addEventListener('click', () => {
     stop();
     position = readings = kwh = alerts = 0;
+    history.length = 0;
+    chart.innerHTML = '';
+    assessment.textContent = 'Inicia la reproducción para ver el primer día.';
     updateCounters();
     status.textContent = 'Listo para iniciar';
     main.querySelector('#replay-latest').textContent = 'Aún no hay avisos.';
