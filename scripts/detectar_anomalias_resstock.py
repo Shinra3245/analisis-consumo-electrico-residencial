@@ -4,9 +4,10 @@
 Protocolo: docs/modelo-ml-y-anomalias.md, seccion 4.1. Contrato: docs/contrato-gold-propuesta.md, 2.9.
   * Tiempo: timestamp_fin_local es fin de intervalo en EST fijo (UTC-5). Se convierte
     EST -> UTC -> zona IANA del estado; hora, tipo de dia y estacion salen del inicio local.
-  * Baseline por perfil x estacion x tipo de dia x hora local (mediana/MAD), sobre la serie analizada.
-  * Reglas: aumento (z robusto), caida (razon a la mediana), faltante (hora ausente en la rejilla UTC);
-    una alerta exige min_run_hours horas consecutivas del mismo tipo.
+  * Baseline (ronda 1, seccion 4.1.9): por perfil x tipo de dia x hora local, mediana/MAD de los dias
+    a +/-14 dias del dia local evaluado, sobre la serie analizada.
+  * Reglas: aumento (z robusto en logaritmo), caida (razon a la mediana), faltante (hora ausente en la
+    rejilla UTC). aumento y caida exigen min_run_hours horas consecutivas; un faltante de 1 hora ya alerta.
   * Calibracion de (z_up, ratio_down, min_run_hours) con inyecciones sinteticas en NY;
     evaluacion en CO una sola vez (--evaluar). Las inyecciones se hacen en una copia en memoria.
   * Las alertas sobre datos originales son candidatos sin etiqueta, no anomalias confirmadas.
@@ -36,8 +37,9 @@ ZONAS = {"CO": "America/Denver", "NY": "America/New_York"}   # estados de zona u
 CONJUNTO = {"NY": "calibration", "CO": "evaluation"}
 ESTACION = {12: "DEF", 1: "DEF", 2: "DEF", 3: "MAM", 4: "MAM", 5: "MAM",
             6: "JJA", 7: "JJA", 8: "JJA", 9: "SON", 10: "SON", 11: "SON"}
-K_MAD, PISO_REL, PISO_ABS = 1.4826, 0.05, 0.01
-MALLA_Z = (3, 4, 5, 6, 8, 10)
+K_MAD, PISO_LOG, PISO_ABS = 1.4826, 0.05, 0.01
+VENTANA_DIAS = 14
+MALLA_Z = (2, 3, 4, 5, 6, 8)
 MALLA_RATIO = (0.7, 0.6, 0.5, 0.4, 0.3)
 MALLA_RUN = (1, 2, 3)
 RUNS_SENSIBILIDAD = (1, 2, 3, 4, 6)
@@ -49,7 +51,7 @@ MARGEN_BORDE_H, SEPARACION_H, CONTEXTO_H = 48, 12, 6
 CATS = ("aumento", "caida", "faltante")
 GRUPOS = (("aumento", ("aumento",)), ("caida", ("caida",)), ("faltante", ("faltante",)),
           ("aumento+caida", ("aumento", "caida")))
-METODO = "mediana/MAD horaria por perfil, estacion, tipo de dia y hora local"
+METODO = "mediana/MAD movil (+/-14 dias) por perfil, tipo de dia y hora local; z en logaritmo"
 METRICA = {"aumento": "robust_z_max", "caida": "ratio_min", "faltante": "horas_faltantes"}
 
 
@@ -113,6 +115,7 @@ def construir_rejilla(p, meta):
             "tipo_dia": np.where(loc.dayofweek < 5, "weekday", "weekend"),
             "estacion": pd.Index(loc.month).map(ESTACION).to_numpy(),
             "offset_min": np.asarray(off),
+            "dia_local": ((loc.tz_localize(None).normalize() - pd.Timestamp("1970-01-01")).days).to_numpy(),
             "inicio_est": idx.tz_convert("Etc/GMT+5").tz_localize(None),
             "inicio_utc_txt": idx.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "inicio_local_txt": [t.isoformat() for t in loc]}))
@@ -123,21 +126,36 @@ def construir_rejilla(p, meta):
 
 
 def ajustar_baseline(fr):
-    llave = ["bldg_id", "estacion", "tipo_dia", "hora_local"]
-    med = fr.groupby(llave)["kwh"].transform("median")
-    mad = (fr["kwh"] - med).abs().groupby([fr[k] for k in llave]).transform("median")
-    escala = np.maximum.reduce([K_MAD * mad.to_numpy(), PISO_REL * med.to_numpy(),
-                                np.full(len(fr), PISO_ABS)])
+    """Mediana de kWh y mediana/MAD de ln(kWh) en la ventana movil de +/-VENTANA_DIAS dias locales,
+    misma hora local y tipo de dia. Las horas ausentes (NaN) no entran en la ventana."""
+    x = fr["kwh"].to_numpy(float)
+    lx = np.log(np.maximum(x, PISO_ABS))
+    dia = fr["dia_local"].to_numpy()
+    base, lmed, lmad = (np.full(len(fr), np.nan) for _ in range(3))
+    for _, ix in fr.groupby(["bldg_id", "tipo_dia", "hora_local"]).indices.items():
+        ix = ix[np.argsort(dia[ix], kind="stable")]
+        d, xv, lv = dia[ix], x[ix], lx[ix]
+        lo = np.searchsorted(d, d - VENTANA_DIAS, "left")
+        hi = np.searchsorted(d, d + VENTANA_DIAS, "right")
+        for j, (a, b) in enumerate(zip(lo, hi)):
+            w = ~np.isnan(xv[a:b])
+            if not w.any():
+                continue
+            lw = lv[a:b][w]
+            m = np.median(lw)
+            base[ix[j]] = np.median(xv[a:b][w])
+            lmed[ix[j]], lmad[ix[j]] = m, np.median(np.abs(lw - m))
     fr = fr.copy()
-    fr["base"], fr["escala"] = med.to_numpy(), escala
-    fr["z"] = (fr["kwh"] - fr["base"]) / fr["escala"]
+    fr["base"] = base
+    fr["escala"] = np.maximum(K_MAD * lmad, PISO_LOG)          # en unidades de ln(kWh)
+    fr["z"] = (np.log(np.maximum(fr["kwh"], PISO_ABS)) - lmed) / fr["escala"]
     fr["ratio"] = fr["kwh"] / fr["base"]
     return fr
 
 
 # ---------------------------------------------------------------- deteccion
 def detectar(fr, z_up, ratio_down, min_run_hours):
-    """Horas en alerta: rachas >= min_run_hours consecutivas de un mismo tipo, dentro de cada perfil."""
+    """Horas en alerta: rachas >= min_run_hours de aumento o caida, dentro de cada perfil; faltante desde 1 hora."""
     flags = {"aumento": (fr.z >= z_up).to_numpy(), "caida": (fr.ratio <= ratio_down).to_numpy(),
              "faltante": fr.kwh.isna().to_numpy()}
     bl = fr.bldg_id.to_numpy()
@@ -146,7 +164,7 @@ def detectar(fr, z_up, ratio_down, min_run_hours):
         nuevo = np.r_[True, (fl[1:] != fl[:-1]) | (bl[1:] != bl[:-1])]
         rid = np.cumsum(nuevo)
         largo = pd.Series(fl).groupby(rid).transform("size").to_numpy()
-        ok = fl & (largo >= min_run_hours)
+        ok = fl & (largo >= (1 if cat == "faltante" else min_run_hours))
         if ok.any():
             out.append(pd.DataFrame({"idx": np.flatnonzero(ok), "rid": rid[ok], "categoria": cat}))
     return pd.concat(out, ignore_index=True) if out else pd.DataFrame(
@@ -277,7 +295,7 @@ def tabla_sensibilidad(fr, ev, z_up, ratio_down):
 
 
 def regla(p):
-    return f"z>={p['z_up']} | ratio<={p['ratio_down']} | racha>={p['min_run_hours']}h"
+    return f"z_log>={p['z_up']} | ratio<={p['ratio_down']} | racha>={p['min_run_hours']}h (faltante: 1h)"
 
 
 def casos_sinteticos(fr, ev, runs, params):
@@ -394,6 +412,8 @@ def main(argv=None):
     # 3) candidatos observados (datos originales, todos los perfiles; sin etiqueta)
     obs_casos, obs_series, obs_conteo = [], [], {}
     for nombre, fr in conj.items():
+        if nombre == "evaluation" and not a.evaluar:
+            continue          # no se miran candidatos de CO antes de la evaluacion (seccion 4.1.9)
         fo = ajustar_baseline(fr.assign(kwh=fr.kwh_orig))
         al = detectar(fo, **params)
         runs = resumir_runs(fo, al)
@@ -410,11 +430,13 @@ def main(argv=None):
     resumen = {
         "protocolo": "docs/modelo-ml-y-anomalias.md, seccion 4.1", "granularidad": "horaria (suma de 4 cuartos de hora)",
         "metodo": METODO, "semilla": SEMILLA, "zonas_iana": ZONAS,
+        "ronda": "1 (seccion 4.1.9)", "ventana_dias": VENTANA_DIAS,
         "conjuntos": {n: sorted(map(int, fr.bldg_id.unique())) for n, fr in conj.items()},
         "inyeccion": {"eventos_por_perfil": 6 * EVENTOS_POR_CELDA + N_FALTANTES, "duraciones_h": DURACIONES,
                       "magnitud_aumento": MAG_AUMENTO, "magnitud_caida": MAG_CAIDA, "separacion_h": SEPARACION_H,
                       "margen_borde_h": MARGEN_BORDE_H, "eventos_calibracion": int(len(ev_cal))},
         "malla": {"z_up": MALLA_Z, "ratio_down": MALLA_RATIO, "min_run_hours": MALLA_RUN},
+        "min_run_hours_aplica_a": ["aumento", "caida"],
         "criterio_calibracion": "maximo F1 agrupado (aumento, caida, faltante); desempate: menos alertas, luego orden de malla",
         "parametros_elegidos": params,
         "parametros_en_borde_de_malla": {
