@@ -494,6 +494,17 @@
         "date"
       ],
       "source_calendar": "https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/"
+    },
+    "gold_eia930_hourly": {
+      "file": "gold_eia930_hourly.json",
+      "rows": 168,
+      "bytes": 19470,
+      "sha256": "8915aa2f4c749a3bde1355b76197eb530fa49115d639be70f7a59ec800b41604",
+      "primary_key": [
+        "balancing_authority",
+        "timestamp_end_utc"
+      ],
+      "source_url": "https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/EIA930_BALANCE_2025_Jan_Jun.csv"
     }
   },
   "analytics": {

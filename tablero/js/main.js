@@ -950,6 +950,132 @@ function viewEstimaciones() {
 }
 
 /* ---------- Flujo / Calidad ---------- */
+function historicalReplayCard() {
+  const unavailable = needTables(['gold_resstock_daily'], 'reproducción histórica');
+  return card({
+    id: 'Q3', q: 'Reproducción histórica de consumo', accent: 'res',
+    body: unavailable || `<p class="sub">ResStock 2018 · piloto de Colorado · un día simulado por segundo.</p>
+      <div class="seg" role="group" aria-label="Controles de reproducción">
+        <button type="button" data-replay="play">Iniciar</button>
+        <button type="button" data-replay="reset" disabled>Reiniciar</button>
+      </div>
+      <p id="replay-state" class="sub" role="status">Listo para iniciar</p>
+      <progress id="replay-progress" aria-label="Días reproducidos" max="1" value="0"></progress>
+      <dl class="kv">
+        <div><dt>Última fecha local</dt><dd id="replay-date">—</dd></div>
+        <div><dt>Lecturas reproducidas</dt><dd id="replay-count">0</dd></div>
+        <div><dt>Consumo acumulado</dt><dd id="replay-energy">0 kWh</dd></div>
+      </dl>
+      <p class="sub">Avisos de prueba <strong id="replay-alerts">0</strong></p>
+      <p id="replay-latest" class="sub">Aún no hay avisos.</p>`,
+    limit: 'Los indicadores se actualizan en esta demostración con datos simulados de 2018.',
+    more: 'Se emite un aviso de prueba si el consumo diario del piloto supera en 50 % el promedio de los siete días anteriores.',
+  });
+}
+
+let replayTimer;
+function bindHistoricalReplay(main) {
+  const play = main.querySelector('[data-replay="play"]');
+  if (!play) return;
+  const reset = main.querySelector('[data-replay="reset"]');
+  const progress = main.querySelector('#replay-progress');
+  const status = main.querySelector('#replay-state');
+  const byDate = new Map();
+  for (const row of rowsOf('gold_resstock_daily')) {
+    if (row.state_code !== 'CO') continue;
+    const day = byDate.get(row.date) || { kwh: 0, readings: 0, profiles: 0 };
+    day.kwh += row.kwh;
+    day.readings += row.intervals;
+    day.profiles++;
+    byDate.set(row.date, day);
+  }
+  const days = [...byDate].sort(([a], [b]) => a.localeCompare(b));
+  const maxProfiles = Math.max(0, ...days.map(([, day]) => day.profiles));
+  const events = days.filter(([, day]) => day.profiles === maxProfiles);
+  if (!events.length) {
+    play.disabled = true;
+    status.textContent = 'Sin días completos para reproducir.';
+    return;
+  }
+  progress.max = events.length;
+  let position = 0, readings = 0, kwh = 0, alerts = 0;
+  function updateCounters(date) {
+    progress.value = position;
+    main.querySelector('#replay-date').textContent = date ? dateLabel(date) : '—';
+    main.querySelector('#replay-count').textContent = nf(readings);
+    main.querySelector('#replay-energy').textContent = nf(kwh, 2) + ' kWh';
+    main.querySelector('#replay-alerts').textContent = nf(alerts);
+  }
+  function stop() {
+    clearInterval(replayTimer);
+    replayTimer = undefined;
+  }
+  function next() {
+    const [date, day] = events[position];
+    if (position >= 7) {
+      const baseline = events.slice(position - 7, position).reduce((sum, [, row]) => sum + row.kwh, 0) / 7;
+      if (baseline > 0 && day.kwh > baseline * 1.5) {
+        alerts++;
+        main.querySelector('#replay-latest').textContent =
+          `${dateLabel(date)} · ${nf(day.kwh, 2)} kWh frente a ${nf(baseline, 2)} kWh habituales.`;
+      }
+    }
+    position++;
+    readings += day.readings;
+    kwh += day.kwh;
+    updateCounters(date);
+    if (position === events.length) {
+      stop();
+      status.textContent = 'Reproducción terminada';
+      play.disabled = true;
+    }
+  }
+  play.addEventListener('click', () => {
+    if (replayTimer !== undefined) {
+      stop();
+      play.textContent = 'Continuar';
+      status.textContent = 'En pausa';
+      return;
+    }
+    play.textContent = 'Pausar';
+    reset.disabled = false;
+    status.textContent = 'En reproducción';
+    replayTimer = setInterval(next, 1000);
+    next();
+  });
+  reset.addEventListener('click', () => {
+    stop();
+    position = readings = kwh = alerts = 0;
+    updateCounters();
+    status.textContent = 'Listo para iniciar';
+    main.querySelector('#replay-latest').textContent = 'Aún no hay avisos.';
+    play.textContent = 'Iniciar';
+    play.disabled = false;
+    reset.disabled = true;
+    play.focus();
+  });
+}
+
+function gridDemandCard() {
+  const opts = { id: 'grid-demand', q: 'Demanda horaria de la red · PJM', accent: 'eia' };
+  const unavailable = needTables(['gold_eia930_hourly'], 'demanda horaria de la red');
+  if (unavailable) return card({ ...opts, body: unavailable });
+  const rows = rowsOf('gold_eia930_hourly');
+  const points = rows.map((r, x) => ({ x, y: r.demand_mw,
+    tip: `${dateTimeLabel(r.timestamp_end_utc)} UTC · ${nf(r.demand_mw)} MW` }));
+  return card({ ...opts,
+    body: '<p class="sub">2–8 ene 2025 · 168 horas · fin de hora en UTC.</p>' +
+      slot(width => lineChart({ width, height: 235, aria: 'Demanda horaria total reportada por PJM en MW',
+        xTicks: rows.flatMap((r, x) => x % (width < 500 ? 48 : 24) === 0
+          ? [{ x, label: r.timestamp_end_utc.slice(5, 10) }] : []),
+        series: [{ name: 'Demanda de la red (MW)', color: '#2453c7', points }] })) +
+      dataTable(['Fin de hora (UTC)', 'Demanda total (MW)'],
+        rows.map(r => [dateTimeLabel(r.timestamp_end_utc), nf(r.demand_mw)]), rows.length),
+    limit: 'EIA-930 · demanda de todos los sectores de la zona eléctrica PJM. Se muestra como contexto de red.',
+    more: '<a href="https://www.eia.gov/electricity/gridmonitor/" target="_blank" rel="noopener noreferrer">Consultar el monitor oficial de EIA</a>',
+  });
+}
+
 function viewCalidad() {
   const out = [];
   const showEia = state.source === 'ALL' || state.source === 'eia';
@@ -1003,10 +1129,8 @@ function viewCalidad() {
     id: 'Q4', q: '¿Cómo revisamos que los datos sean confiables?', accent: 'none',
     body: qcSummary + `<p class="quality-note"><strong>Alcance:</strong> la temperatura se analiza por separado de la electricidad. Una diferencia entre estados no explica por sí sola su causa.</p>`,
   }));
-  out.push(card({
-    id: 'Q3', q: '¿Los datos cambian en tiempo real?', accent: 'none',
-    body: empty('No', 'El tablero muestra datos preparados previamente. Cambian cuando el equipo publica una nueva versión.'),
-  }));
+  out.push(historicalReplayCard());
+  if (store.manifest?.tables?.gold_eia930_hourly) out.push(gridDemandCard());
   return out.join('');
 }
 
@@ -1368,6 +1492,8 @@ function drawCharts() {
 }
 let ready = false;
 function render() {
+  clearInterval(replayTimer);
+  replayTimer = undefined;
   const focusedDropdown = pendingDropdownFocus || document.activeElement?.closest('.select-wrap')?.querySelector('select')?.id;
   pendingDropdownFocus = null;
   const V = VIEWS.find((x) => x.id === state.view);
@@ -1381,6 +1507,7 @@ function render() {
   main.innerHTML = `<div class="view" ${prevView === state.view ? 'style="animation:none"' : ''}>${BUILD[state.view]()}</div>`;
   main.dataset.view = state.view;
   enhanceDropdowns(main);
+  bindHistoricalReplay(main);
   if (focusedDropdown) document.getElementById(`combo-${focusedDropdown}`)?.focus({ preventScroll: true });
   drawCharts();
   main.querySelector('#sel-profile')?.addEventListener('change', (e) => { state.profile = e.target.value; render(); });
