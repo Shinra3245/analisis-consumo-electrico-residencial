@@ -1,0 +1,215 @@
+# Modelo ML estatal y anomalías ResStock (Bloque 3)
+
+**Responsable:** Diego Emilio Ortiz Vilchez · **Rama:** `feat/diego-ml-anomalias`
+**Estado:** Parte A (ML) completada (sección 3). Parte B (anomalías ResStock) con protocolo fijado (sección 4.1) y pendiente de ejecución.
+
+## 1. Parte A — Protocolo de evaluación (fijado antes de observar métricas de 2025)
+
+Este apartado se versiona **antes** de ejecutar la prueba final. Cualquier cambio posterior se anota en la sección 1.7 con fecha y motivo.
+
+### 1.1 Tarea
+Estimar las ventas residenciales mensuales EIA (`sector = RES`, `estado_dato = Final`) de cada uno de los 51 estados/DC. Se predicen ventas agregadas oficiales; no se interpretan como consumo de hogares individuales ni se mezclan con los perfiles modelados de ResStock.
+
+### 1.2 Origen de pronóstico
+Origen anual móvil. Para predecir el año Y, el origen es diciembre de Y−1 y el horizonte es de 1 a 12 meses. Ninguna variable del año objetivo se usa como entrada.
+
+| Etapa | Objetivos de entrenamiento | Objetivo evaluado | Uso |
+|---|---|---|---|
+| Validación | 2021–2023 | 2024 | Elegir hiperparámetros |
+| Prueba final | 2021–2024 (reajuste, hiperparámetros congelados) | 2025 | Se ejecuta una sola vez (`--evaluar-test`) |
+
+Nota sobre la partición del plan (entrenamiento 2020–2023, validación 2024, prueba 2025): el primer año objetivo con features completas es 2021, porque necesita el lag de 24 meses y la población del año previo (2020, el primero de la tabla demográfica). Para predecir 2025 se reajusta con datos hasta 2024; es el esquema habitual de origen móvil y mantiene el horizonte ≤ 12 meses, con lo cual el lag de 12 meses es legal. No se usa ningún dato de 2025 para elegir hiperparámetros ni features.
+
+### 1.3 Variable objetivo y features
+- Objetivo: `log(ventas_t) − log(ventas_{t−12})`. Predicción en MWh: `ventas_{t−12} × exp(predicción)`.
+- Calendario y rezagos (grupo `ml_calendario_lags`): mes, `log(ventas_{t−12})`, `log(ventas_{t−24})`, cambio interanual del mismo mes del año previo, crecimiento log de los 12 meses previos al origen respecto a los 12 anteriores, y estado (one-hot).
+- Demografía (grupo `ml_demografia`): lo anterior más log(población), densidad y kWh per cápita del **año previo** al objetivo, tomados de `datos/demografia_estatal/energy_demography_state_year_v1.csv` (verificado contra el SHA-256 de su manifest).
+- Clima: pendiente. Se incorporará solo como normales por estado y mes calculadas con el periodo de entrenamiento, cuando exista la tabla de NOAA integrada. No se usará clima observado del periodo objetivo.
+
+### 1.4 Modelos comparados (mismas filas de evaluación)
+1. **Seasonal Naive** y 2. **regresión log-lineal con mes y tendencia**: las funciones existentes de `scripts/analitica_anomalias_pronostico.py`, sin modificarlas, reajustadas en cada origen con toda la historia EIA Final disponible (desde 2018). Los resultados anteriores de ese script (origen fijo en 2023, 24 meses) siguen disponibles ejecutándolo directamente y no se sustituyen.
+3. **`RandomForestRegressor` global** (300 árboles, semilla 42). Ronda 0: dos variantes, con y sin demografía. Ronda 1 (sección 1.7): se añaden dos variantes con ancla estacional.
+
+Hiperparámetros: elegidos por sMAPE agregado en la validación 2024. Ronda 0: malla de 9 combinaciones; ronda 1: malla de 12 (sección 1.7).
+
+### 1.5 Métricas y criterio de conclusión
+MAE, RMSE y sMAPE por estado y agregadas, para cada partición. El ML solo se declara mejor si supera a **ambas** baselines en las mismas filas; si no las supera, se reporta así.
+
+### 1.6 Limitaciones conocidas desde el diseño
+- Una sola ventana de validación de 12 meses y 3–4 años de entrenamiento por estado.
+- La población proviene de un solo vintage del Censo (2025), con revisiones posteriores al origen.
+- Las baselines entrenan con más historia (desde 2018) que el ML (objetivos desde 2021). Es una diferencia de diseño, no una igualdad de condiciones.
+- 2020 (COVID) forma parte de los rezagos del entrenamiento.
+- El resultado es un backtest histórico, no una proyección futura.
+
+### 1.7 Cambios al protocolo
+
+**Ronda 0 (2026-11-29, solo validación 2024; la prueba 2025 no se había ejecutado).** Malla inicial de 9 combinaciones y dos variantes del RF. Resultados, con las salidas `*_v1`:
+
+| Modelo | sMAPE mediana por estado | sMAPE agregado |
+|---|---|---|
+| Seasonal Naive | 6.88 | 6.71 |
+| Log-lineal | 5.38 | 5.21 |
+| RF calendario y rezagos | 5.77 | 6.08 |
+| RF con demografía | 5.73 | 6.05 |
+
+El RF con demografía supera a la log-lineal en 14 de 51 estados (diferencia mediana de +0.77 puntos de sMAPE a favor de la log-lineal). Los hiperparámetros elegidos quedaron en el borde de la malla (`min_samples_leaf = 5`, `max_features = 0.33`).
+
+Diagnóstico sobre la validación: el sesgo medio de los cuatro modelos está entre −1.3 % y +1.1 %. El error del RF se concentra en meses concretos (marzo y junio de 2024) y cambia de signo entre estados y meses. Es consistente con que anclarse al mismo mes del año previo arrastra el ruido de ese mes; no se pudo comprobar la causa porque aún no hay tabla de clima.
+
+**Ronda 1 (única ronda de ajustes antes de la prueba).** Dos cambios, definidos con lo anterior y antes de ejecutar:
+1. Dos variantes nuevas del RF (`ml_ancla`, `ml_ancla_demografia`): el objetivo es `log(ventas_t) − ancla`, con `ancla = log(promedio mensual del año previo) + perfil estacional medio de los años ≤ Y−1`. Se añaden como features el perfil y la desviación del mismo mes del año previo respecto a ese perfil. El perfil usa solo datos hasta el origen.
+2. Malla ampliada hacia más regularización para las cuatro variantes: `min_samples_leaf` ∈ {3, 5, 10, 20} y `max_features` ∈ {0.2, 0.33, 0.6}.
+
+Después de la ronda 1 se ejecuta `--evaluar-test` una sola vez, con independencia de cuál modelo gane; no habrá más ajustes. Las salidas de la ronda 1 llevan el sufijo `_r1`. Con seis modelos comparados sobre una sola ventana, una ventaja pequeña del ML no se considerará concluyente. Las cuatro variantes del RF se reportan, no solo la mejor.
+
+### 1.8 Resultados de validación de la ronda 1 y regla de lectura de la prueba
+
+Validación 2024 (sMAPE mediana por estado / agregado): Seasonal Naive 6.88 / 6.71; log-lineal 5.38 / 5.21; RF calendario y rezagos 5.50 / 5.76; RF con demografía 5.58 / 5.75; **RF con ancla 5.19 / 5.12**; RF con ancla y demografía 5.28 / 5.31. Los cuatro RF eligieron `min_samples_leaf = 20`, el extremo de la malla; no se amplía más, por la regla de una sola ronda, y se declara como limitación.
+
+Las cifras de validación de los RF están sesgadas a su favor, porque su configuración se eligió con esa misma ventana. Solo la prueba 2025 es evaluación independiente.
+
+Regla fijada antes de ejecutar la prueba: el modelo primario es `ml_ancla`, por ser el mejor en validación. Se concluirá que el ML supera a la baseline estadística solo si, en 2025, `ml_ancla` tiene menor sMAPE que la log-lineal tanto en la mediana por estado como en el agregado. Las otras variantes se reportan como exploratorias y no se sustituye el modelo primario a posteriori.
+
+### 1.9 Corrección de criterio (registrada después de ejecutar la prueba)
+
+La sección 1.5 exige que el ML supere a **ambas** baselines en las mismas filas. La regla de 1.8 se redactó, por descuido, comparando solo contra la log-lineal. La prueba se ejecutó con esa redacción. Al revisarla se detectó la inconsistencia, y se resuelve así: **prevalece el criterio de 1.5**, que es el más exigente y el del plan del equipo. En la sección 3 se reportan ambas lecturas y se indica cuál se cumple.
+
+## 2. Reproducción
+
+```bash
+python scripts/modelo_ml_consumo_estatal.py                 # validación 2024
+python scripts/modelo_ml_consumo_estatal.py --evaluar-test  # añade prueba 2025
+```
+Parte B:
+```bash
+python scripts/detectar_anomalias_resstock.py             # calibración en NY y candidatos observados
+python scripts/detectar_anomalias_resstock.py --evaluar  # añade la evaluación en CO
+```
+Dependencias de la Parte B: pandas y numpy.
+
+Salidas de la Parte A en `datos/analitica_v2/`: `ml_predicciones_estatales_r1.csv`, `ml_metricas_por_estado_r1.csv`, `ml_resumen_r1.json` (la ronda 0 produjo los equivalentes `_v1`). Dependencias: pandas, numpy, scikit-learn.
+
+## 3. Resultados de la Parte A
+
+Entradas: `datos/eia_residencial_mensual.csv` (Final, 2018-01 a 2025-12) y `datos/demografia_estatal/energy_demography_state_year_v1.csv` (SHA-256 verificado contra su manifest). Salidas: `datos/analitica_v2/ml_*_r1.*`; el resumen JSON registra hashes de entradas, hiperparámetros, versiones y la malla completa.
+
+### 3.1 Validación 2024 (entrenamiento con objetivos 2021–2023)
+
+| Modelo | sMAPE mediana por estado | sMAPE agregado | Estados que superan a ambas baselines |
+|---|---|---|---|
+| Seasonal Naive | 6.88 | 6.71 | n/a |
+| Log-lineal | 5.38 | 5.21 | n/a |
+| RF calendario y rezagos | 5.50 | 5.76 | 14 |
+| RF con demografía | 5.58 | 5.75 | 14 |
+| RF con ancla | 5.19 | 5.12 | 22 |
+| RF con ancla y demografía | 5.28 | 5.31 | 17 |
+
+### 3.2 Prueba 2025 (reajuste con objetivos 2021–2024; ejecutada una sola vez)
+
+| Modelo | sMAPE mediana por estado | sMAPE agregado | Estados que superan a ambas baselines |
+|---|---|---|---|
+| Seasonal Naive | 5.33 | **5.34** | n/a |
+| Log-lineal | 5.32 | 5.62 | n/a |
+| RF calendario y rezagos | 5.75 | 5.74 | 8 |
+| RF con demografía | 5.66 | 5.84 | 8 |
+| **RF con ancla (primario)** | **5.21** | 5.47 | 11 |
+| RF con ancla y demografía | 5.26 | 5.53 | 10 |
+
+### 3.3 Lectura según los criterios
+
+- **Criterio de 1.8 (solo contra la log-lineal):** `ml_ancla` tiene menor sMAPE en la mediana (5.21 frente a 5.32) y en el agregado (5.47 frente a 5.62).
+- **Criterio de 1.5 y 1.9 (contra ambas baselines), que prevalece:** **no se cumple.** En el agregado la Seasonal Naive (5.34) obtiene menor sMAPE que `ml_ancla` (5.47).
+
+### 3.4 Incertidumbre (análisis posterior a la prueba, no preregistrado)
+
+Remuestreo bootstrap de los 51 estados (5 000 réplicas, semilla 42) sobre la diferencia de sMAPE por estado, `ml_ancla` menos baseline (negativo favorece al ML):
+
+| Comparación | Diferencia media (pp) | IC 95 % | Estados donde el ML es mejor |
+|---|---|---|---|
+| `ml_ancla` − log-lineal | −0.145 | [−0.362, 0.072] | 28 de 51 |
+| `ml_ancla` − Seasonal Naive | +0.136 | [−0.150, 0.407] | 23 de 51 |
+
+Ambos intervalos incluyen el 0.
+
+### 3.5 Conclusión
+
+El RF con ancla estacional es el modelo con menor sMAPE mediano por estado en 2025, pero **no hay evidencia de que supere a las baselines**: no cumple el criterio exigente y las diferencias no se distinguen de cero. Es comparable a ellas, no una mejora demostrada. La demografía no aporta de forma apreciable en ninguna variante. Los resultados describen un backtest histórico, no una proyección futura.
+
+### 3.6 Limitaciones
+
+- Una sola ventana de validación (12 meses) y una de prueba; 3–4 años de entrenamiento por estado.
+- Optimismo de selección: la validación eligió entre cuatro variantes y 12 configuraciones, lo que explica que los estados donde el ML gana bajen de 22 (validación) a 11 (prueba). El año 2025 fue además más estable que 2024 (la Seasonal Naive pasó de 6.88 a 5.33), lo que reduce el margen de mejora.
+- Los hiperparámetros elegidos quedaron en el extremo de la malla (`min_samples_leaf = 20`); no se amplió por la regla de una sola ronda.
+- Sin clima: pendiente de la tabla estatal NOAA. La explicación de los errores concentrados en meses concretos no se pudo verificar.
+- Población de un solo vintage del Censo (2025), con revisiones posteriores al origen.
+- Las baselines entrenan desde 2018; los RF, con objetivos desde 2021.
+- El bootstrap trata a los estados como independientes, aunque comparten clima regional; los intervalos son probablemente más estrechos de lo real.
+- No se estimaron intervalos de predicción por mes.
+
+## 4. Parte B — Anomalías en perfiles ResStock
+
+### 4.1 Protocolo (fijado antes de ejecutar la evaluación)
+
+Se versiona antes de ejecutar `--evaluar`. Los cambios posteriores se anotan en 4.1.9 con fecha y motivo.
+
+**4.1.1 Entrada.** `datos/resstock_perfiles_piloto.parquet` (10 perfiles × 35 040 intervalos de 15 minutos, sin nulos, duplicados, saltos ni ceros) y el estado y tipo de vivienda de `datos/releases/resstock-seleccion-final-v2/resstock_seleccion_propuesta.csv`. Son 5 perfiles de Colorado y 5 de Nueva York. Los SHA-256 de ambas entradas se registran en el resumen JSON. No se modifica ni se versiona ningún dato fuente.
+
+**4.1.2 Decisiones temporales** (según `contrato-dashboard-datos.md`, líneas 19–20, y `contrato-gold-propuesta.md`, líneas 15 y 22):
+- `timestamp_fin_local` es el **fin** del intervalo en EST fijo (UTC−5), pese a su nombre. El inicio es el fin menos 15 minutos.
+- Conversión: EST fijo → UTC → zona IANA del estado (`America/Denver` para CO, `America/New_York` para NY). Ambos estados están completos en una sola zona, por lo que no se usa el crosswalk por condado; el script se detiene ante cualquier otro estado.
+- Hora local, tipo de día (lunes–viernes / fin de semana) y estación (DEF, MAM, JJA, SON) se derivan del **inicio** del intervalo en hora local.
+- Agregación horaria: suma de 4 cuartos de hora por hora UTC. Con los desfases enteros de ambas zonas, la hora UTC coincide con la hora local. Una hora con menos de 4 cuartos se trata como faltante. En los datos reales las 8 760 horas de cada perfil están completas.
+- **Faltantes** se definen sobre la rejilla UTC. Los cambios de horario (11 de marzo y 4 de noviembre de 2018: 23 y 25 horas locales) no generan faltantes.
+- Bordes de Colorado: el año EST fijo abarca el 31 de diciembre de 2017 (8 intervalos) y el 31 de diciembre de 2018 (88 intervalos) en hora local. Se asignan por su mes local (estación DEF) y no se descartan.
+- No se modelan días festivos: se comportan como fin de semana y pueden generar candidatos.
+
+**4.1.3 Granularidad.** Horaria, siguiendo el contrato (§2.9: `min_run_hours`, `n_hours`, `n_obs` de 60 minutos). El plan del equipo sugería cuarto de hora «por ejemplo»; prevalece el contrato compartido.
+
+**4.1.4 Patrón esperado.** Por perfil × estación × tipo de día × hora local: mediana y MAD escalado (×1,4826) del consumo horario. La escala es el máximo entre el MAD escalado, el 5 % de la mediana y 0,01 kWh. El patrón se ajusta sobre la propia serie analizada (detección retrospectiva, no pronóstico); en la evaluación sintética se ajusta sobre la copia con las inyecciones, de modo que el detector no ve datos limpios que el analista real no tendría.
+
+**4.1.5 Reglas de detección.**
+- `aumento`: puntuación robusta `z = (x − mediana) / escala ≥ z_up`.
+- `caida`: razón `x / mediana ≤ ratio_down`.
+- `faltante`: hora ausente en la rejilla UTC.
+- Una **alerta** es una racha de al menos `min_run_hours` horas consecutivas del mismo tipo. Cada alerta es un caso, con `trigger_metric` y `trigger_value` (z máximo, razón mínima u horas faltantes).
+
+**4.1.6 Inyección sintética.** En una copia en memoria; los datos originales no se alteran. Semilla 42, con un generador independiente por perfil (`[42, bldg_id]`). Por perfil, 36 eventos: 4 por cada combinación de categoría (`aumento`, `caida`) y magnitud, y 12 `faltante`.
+
+| Categoría | low | mid | high |
+|---|---|---|---|
+| `aumento` | ×1,5 | ×2 | ×3 |
+| `caida` | ×0,5 | ×0,2 | ×0,05 |
+
+Duración de cada evento: 1, 2, 3, 6 o 12 horas (sorteada). Los eventos `faltante` eliminan las horas y no tienen magnitud (`all`). Separación mínima de 12 horas entre eventos y de 48 horas respecto de los bordes. Cada conjunto de 5 perfiles tiene 180 eventos (60 por categoría).
+
+**4.1.7 Calibración y evaluación** (según el contrato, `calibration` = NY y `evaluation` = CO).
+- Los parámetros `z_up` ∈ {3, 4, 5, 6, 8, 10}, `ratio_down` ∈ {0,7; 0,6; 0,5; 0,4; 0,3} y `min_run_hours` ∈ {1, 2, 3} se eligen **solo con los perfiles de NY**, por máximo F1 agrupado de las tres categorías. Desempate: menos alertas y luego orden de malla.
+- La evaluación en CO se ejecuta **una sola vez** con esos parámetros (`--evaluar`). No se ajusta nada después de verla.
+- La tabla de sensibilidad varía `min_run_hours` ∈ {1, 2, 3, 4, 6} sobre CO, con los demás parámetros fijos; es descriptiva.
+- Un evento está *detectado* si una alerta de su misma categoría se solapa con él al menos una hora. Una alerta es *verdadera* si se solapa con un evento inyectado de su categoría; el resto son falsas. Esto incluye variaciones naturales de los datos, por lo que la precisión es conservadora.
+- No se fija un umbral de éxito: se reportan recall y precisión por categoría y magnitud, tal cual.
+
+**4.1.8 Salidas** (`datos/analitica_v2/`, alineadas con `contrato-gold-propuesta.md` §2.9; la conversión a JSON del tablero corresponde a Omar):
+
+| Archivo | Tabla del contrato |
+|---|---|
+| `anomalias_resstock_metricas_v1.csv` | `gold_anomaly_metrics` |
+| `anomalias_resstock_sensibilidad_v1.csv` | `gold_anomaly_sensitivity` |
+| `anomalias_resstock_casos_v1.csv` | `gold_anomaly_cases` |
+| `anomalias_resstock_serie_casos_v1.csv` | `gold_anomaly_case_series` |
+| `anomalias_resstock_resumen_v1.json` | resumen: parámetros, malla, hashes, versiones, conteos |
+
+Las alertas sobre los datos originales se publican como `kind = unlabeled_alert` (`is_synthetic = false`): son **candidatos sin etiqueta**, no fallas ni anomalías confirmadas. En los casos de tipo `faltante`, `observed_kwh` y `diff_kwh` quedan vacíos. En los casos sintéticos, los valores corresponden a las horas del evento inyectado.
+
+**4.1.9 Cambios al protocolo.** _(ninguno hasta la fecha)_
+
+**4.1.10 Limitaciones conocidas desde el diseño.**
+- Solo 10 perfiles de 2 estados, y un solo año; no hay validación contra fallas o eventos reales.
+- Los eventos sintéticos son multiplicativos y de duración corta; no representan toda la variedad de anomalías reales.
+- Las alertas no inyectadas cuentan como falsas aunque algunas puedan ser variaciones genuinas del modelo (festivos, por ejemplo).
+- Los parámetros pueden quedar en el borde de la malla; el resumen JSON lo señala.
+- Sin intervalos de confianza: con 60 eventos por categoría y conjunto, las diferencias pequeñas no son concluyentes.
+
+### 4.2 Resultados
+_(se completan después de ejecutar el script con los datos reales)_

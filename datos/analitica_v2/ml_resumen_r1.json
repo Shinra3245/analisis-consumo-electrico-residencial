@@ -1,0 +1,456 @@
+{
+  "ronda": "r1",
+  "protocolo": "origen anual movil (dic de Y-1); validacion 2024; prueba 2025 solo con --evaluar-test",
+  "objetivo": "grupos sin ancla: log(ventas_t / ventas_t-12), prediccion = ventas_t-12 * exp(pred); grupos ml_ancla*: log(ventas_t) - ancla, con ancla = log(promedio mensual del anio previo) + perfil estacional medio de los anios <= Y-1",
+  "entrenamiento_objetivos": {
+    "validacion": [
+      2021,
+      2023
+    ],
+    "prueba": [
+      2021,
+      2024
+    ]
+  },
+  "filas_entrenamiento": {
+    "validacion": 1836,
+    "prueba": 2448
+  },
+  "baselines_entrenamiento_desde": "2018-01",
+  "semilla": 42,
+  "n_arboles": 300,
+  "hiperparametros_elegidos_en_validacion": {
+    "ml_calendario_lags": {
+      "min_samples_leaf": 20,
+      "max_features": 0.6
+    },
+    "ml_demografia": {
+      "min_samples_leaf": 20,
+      "max_features": 0.6
+    },
+    "ml_ancla": {
+      "min_samples_leaf": 20,
+      "max_features": 0.2
+    },
+    "ml_ancla_demografia": {
+      "min_samples_leaf": 20,
+      "max_features": 0.2
+    }
+  },
+  "malla": [
+    {
+      "min_samples_leaf": 3,
+      "max_features": 0.2
+    },
+    {
+      "min_samples_leaf": 3,
+      "max_features": 0.33
+    },
+    {
+      "min_samples_leaf": 3,
+      "max_features": 0.6
+    },
+    {
+      "min_samples_leaf": 5,
+      "max_features": 0.2
+    },
+    {
+      "min_samples_leaf": 5,
+      "max_features": 0.33
+    },
+    {
+      "min_samples_leaf": 5,
+      "max_features": 0.6
+    },
+    {
+      "min_samples_leaf": 10,
+      "max_features": 0.2
+    },
+    {
+      "min_samples_leaf": 10,
+      "max_features": 0.33
+    },
+    {
+      "min_samples_leaf": 10,
+      "max_features": 0.6
+    },
+    {
+      "min_samples_leaf": 20,
+      "max_features": 0.2
+    },
+    {
+      "min_samples_leaf": 20,
+      "max_features": 0.33
+    },
+    {
+      "min_samples_leaf": 20,
+      "max_features": 0.6
+    }
+  ],
+  "malla_validacion_sMAPE_pooled": {
+    "ml_calendario_lags": [
+      {
+        "min_samples_leaf": 3,
+        "max_features": 0.2,
+        "sMAPE_pooled_val": 6.077860748141572
+      },
+      {
+        "min_samples_leaf": 3,
+        "max_features": 0.33,
+        "sMAPE_pooled_val": 6.2374689124494616
+      },
+      {
+        "min_samples_leaf": 3,
+        "max_features": 0.6,
+        "sMAPE_pooled_val": 6.455162911244152
+      },
+      {
+        "min_samples_leaf": 5,
+        "max_features": 0.2,
+        "sMAPE_pooled_val": 5.935352711012074
+      },
+      {
+        "min_samples_leaf": 5,
+        "max_features": 0.33,
+        "sMAPE_pooled_val": 6.078142484566046
+      },
+      {
+        "min_samples_leaf": 5,
+        "max_features": 0.6,
+        "sMAPE_pooled_val": 6.338982366305753
+      },
+      {
+        "min_samples_leaf": 10,
+        "max_features": 0.2,
+        "sMAPE_pooled_val": 5.855163036488965
+      },
+      {
+        "min_samples_leaf": 10,
+        "max_features": 0.33,
+        "sMAPE_pooled_val": 5.844540824925789
+      },
+      {
+        "min_samples_leaf": 10,
+        "max_features": 0.6,
+        "sMAPE_pooled_val": 6.040901345469136
+      },
+      {
+        "min_samples_leaf": 20,
+        "max_features": 0.2,
+        "sMAPE_pooled_val": 5.918377815521221
+      },
+      {
+        "min_samples_leaf": 20,
+        "max_features": 0.33,
+        "sMAPE_pooled_val": 5.784953881690889
+      },
+      {
+        "min_samples_leaf": 20,
+        "max_features": 0.6,
+        "sMAPE_pooled_val": 5.763380124633277
+      }
+    ],
+    "ml_demografia": [
+      {
+        "min_samples_leaf": 3,
+        "max_features": 0.2,
+        "sMAPE_pooled_val": 6.0999715250053
+      },
+      {
+        "min_samples_leaf": 3,
+        "max_features": 0.33,
+        "sMAPE_pooled_val": 6.113134469988653
+      },
+      {
+        "min_samples_leaf": 3,
+        "max_features": 0.6,
+        "sMAPE_pooled_val": 6.242902671549828
+      },
+      {
+        "min_samples_leaf": 5,
+        "max_features": 0.2,
+        "sMAPE_pooled_val": 6.035916154645007
+      },
+      {
+        "min_samples_leaf": 5,
+        "max_features": 0.33,
+        "sMAPE_pooled_val": 6.052860158989373
+      },
+      {
+        "min_samples_leaf": 5,
+        "max_features": 0.6,
+        "sMAPE_pooled_val": 6.1661806395519685
+      },
+      {
+        "min_samples_leaf": 10,
+        "max_features": 0.2,
+        "sMAPE_pooled_val": 6.001238205751557
+      },
+      {
+        "min_samples_leaf": 10,
+        "max_features": 0.33,
+        "sMAPE_pooled_val": 5.920487633645465
+      },
+      {
+        "min_samples_leaf": 10,
+        "max_features": 0.6,
+        "sMAPE_pooled_val": 5.948878299928618
+      },
+      {
+        "min_samples_leaf": 20,
+        "max_features": 0.2,
+        "sMAPE_pooled_val": 5.993049485423038
+      },
+      {
+        "min_samples_leaf": 20,
+        "max_features": 0.33,
+        "sMAPE_pooled_val": 5.833921469950392
+      },
+      {
+        "min_samples_leaf": 20,
+        "max_features": 0.6,
+        "sMAPE_pooled_val": 5.754283232723188
+      }
+    ],
+    "ml_ancla": [
+      {
+        "min_samples_leaf": 3,
+        "max_features": 0.2,
+        "sMAPE_pooled_val": 5.43117544119481
+      },
+      {
+        "min_samples_leaf": 3,
+        "max_features": 0.33,
+        "sMAPE_pooled_val": 5.590900726568152
+      },
+      {
+        "min_samples_leaf": 3,
+        "max_features": 0.6,
+        "sMAPE_pooled_val": 5.766789567005275
+      },
+      {
+        "min_samples_leaf": 5,
+        "max_features": 0.2,
+        "sMAPE_pooled_val": 5.31816842761067
+      },
+      {
+        "min_samples_leaf": 5,
+        "max_features": 0.33,
+        "sMAPE_pooled_val": 5.4777761496859485
+      },
+      {
+        "min_samples_leaf": 5,
+        "max_features": 0.6,
+        "sMAPE_pooled_val": 5.665269964848917
+      },
+      {
+        "min_samples_leaf": 10,
+        "max_features": 0.2,
+        "sMAPE_pooled_val": 5.19623449335688
+      },
+      {
+        "min_samples_leaf": 10,
+        "max_features": 0.33,
+        "sMAPE_pooled_val": 5.314776737879623
+      },
+      {
+        "min_samples_leaf": 10,
+        "max_features": 0.6,
+        "sMAPE_pooled_val": 5.570552604769344
+      },
+      {
+        "min_samples_leaf": 20,
+        "max_features": 0.2,
+        "sMAPE_pooled_val": 5.118512401120822
+      },
+      {
+        "min_samples_leaf": 20,
+        "max_features": 0.33,
+        "sMAPE_pooled_val": 5.188654905441325
+      },
+      {
+        "min_samples_leaf": 20,
+        "max_features": 0.6,
+        "sMAPE_pooled_val": 5.327331297127951
+      }
+    ],
+    "ml_ancla_demografia": [
+      {
+        "min_samples_leaf": 3,
+        "max_features": 0.2,
+        "sMAPE_pooled_val": 5.565881130661696
+      },
+      {
+        "min_samples_leaf": 3,
+        "max_features": 0.33,
+        "sMAPE_pooled_val": 5.714934041176144
+      },
+      {
+        "min_samples_leaf": 3,
+        "max_features": 0.6,
+        "sMAPE_pooled_val": 5.8345960880380705
+      },
+      {
+        "min_samples_leaf": 5,
+        "max_features": 0.2,
+        "sMAPE_pooled_val": 5.51515243412954
+      },
+      {
+        "min_samples_leaf": 5,
+        "max_features": 0.33,
+        "sMAPE_pooled_val": 5.6404528938338245
+      },
+      {
+        "min_samples_leaf": 5,
+        "max_features": 0.6,
+        "sMAPE_pooled_val": 5.718736222514229
+      },
+      {
+        "min_samples_leaf": 10,
+        "max_features": 0.2,
+        "sMAPE_pooled_val": 5.391312008773793
+      },
+      {
+        "min_samples_leaf": 10,
+        "max_features": 0.33,
+        "sMAPE_pooled_val": 5.52458107416807
+      },
+      {
+        "min_samples_leaf": 10,
+        "max_features": 0.6,
+        "sMAPE_pooled_val": 5.669995922854417
+      },
+      {
+        "min_samples_leaf": 20,
+        "max_features": 0.2,
+        "sMAPE_pooled_val": 5.306702709167114
+      },
+      {
+        "min_samples_leaf": 20,
+        "max_features": 0.33,
+        "sMAPE_pooled_val": 5.390742590292445
+      },
+      {
+        "min_samples_leaf": 20,
+        "max_features": 0.6,
+        "sMAPE_pooled_val": 5.518795621023577
+      }
+    ]
+  },
+  "test_evaluado": true,
+  "entradas": {
+    "eia_sha256": "dff80ba19688732949ef340046e1257eab4bb1e206b0480162b7ed61fba9f93a",
+    "eia_sha256_coincide_con_manifest_demografia": true,
+    "demografia_sha256": "5333c61ecd66e07100262d003dc1e5826e22ee3ead7698978fc4189ee15c0106",
+    "demografia_source_version": "v1-bbc916d22b5c4260"
+  },
+  "versiones": {
+    "pandas": "3.0.3",
+    "numpy": "2.5.5",
+    "scikit-learn": "1.9.1"
+  },
+  "resultados": {
+    "validacion": {
+      "filas": 612,
+      "estados": 51,
+      "global_pooled": {
+        "naive": {
+          "MAE": 169935.66243464052,
+          "RMSE": 324974.9705455544,
+          "sMAPE": 6.70787369727767
+        },
+        "loglin": {
+          "MAE": 125860.52960163618,
+          "RMSE": 221583.613825831,
+          "sMAPE": 5.209159850831538
+        },
+        "ml_calendario_lags": {
+          "MAE": 140596.84564215047,
+          "RMSE": 264361.7641094874,
+          "sMAPE": 5.763380124633278
+        },
+        "ml_demografia": {
+          "MAE": 140170.71778743184,
+          "RMSE": 271799.0028050371,
+          "sMAPE": 5.754283232723188
+        },
+        "ml_ancla": {
+          "MAE": 130215.47817841046,
+          "RMSE": 235333.103827206,
+          "sMAPE": 5.118512401120822
+        },
+        "ml_ancla_demografia": {
+          "MAE": 136456.56141846918,
+          "RMSE": 248208.35088260515,
+          "sMAPE": 5.306702709167114
+        }
+      },
+      "sMAPE_mediana_por_estado": {
+        "naive": 6.876740071005762,
+        "loglin": 5.375667882435357,
+        "ml_calendario_lags": 5.5001407953473835,
+        "ml_demografia": 5.577876427556045,
+        "ml_ancla": 5.194026479041186,
+        "ml_ancla_demografia": 5.280513763088337
+      },
+      "estados_donde_ml_calendario_lags_supera_ambas_baselines": 14,
+      "estados_donde_ml_demografia_supera_ambas_baselines": 14,
+      "estados_donde_ml_ancla_supera_ambas_baselines": 22,
+      "estados_donde_ml_ancla_demografia_supera_ambas_baselines": 17
+    },
+    "prueba": {
+      "filas": 612,
+      "estados": 51,
+      "global_pooled": {
+        "naive": {
+          "MAE": 134150.42344771244,
+          "RMSE": 241952.4175644465,
+          "sMAPE": 5.336387381487001
+        },
+        "loglin": {
+          "MAE": 142721.3358449716,
+          "RMSE": 248266.23574467775,
+          "sMAPE": 5.61742908838346
+        },
+        "ml_calendario_lags": {
+          "MAE": 157739.52698041074,
+          "RMSE": 290300.8287776556,
+          "sMAPE": 5.7387673639224515
+        },
+        "ml_demografia": {
+          "MAE": 158001.345231007,
+          "RMSE": 290545.31530515215,
+          "sMAPE": 5.836578625075199
+        },
+        "ml_ancla": {
+          "MAE": 141622.5167921784,
+          "RMSE": 252690.23298690125,
+          "sMAPE": 5.472223660304229
+        },
+        "ml_ancla_demografia": {
+          "MAE": 142517.55765721723,
+          "RMSE": 252536.11166395692,
+          "sMAPE": 5.5284463480275425
+        }
+      },
+      "sMAPE_mediana_por_estado": {
+        "naive": 5.33192173633301,
+        "loglin": 5.320826190933333,
+        "ml_calendario_lags": 5.754786364241823,
+        "ml_demografia": 5.662636490908014,
+        "ml_ancla": 5.209525750485352,
+        "ml_ancla_demografia": 5.255852738035624
+      },
+      "estados_donde_ml_calendario_lags_supera_ambas_baselines": 8,
+      "estados_donde_ml_demografia_supera_ambas_baselines": 8,
+      "estados_donde_ml_ancla_supera_ambas_baselines": 11,
+      "estados_donde_ml_ancla_demografia_supera_ambas_baselines": 10
+    }
+  },
+  "advertencias": [
+    "La poblacion usa un solo vintage del Censo (2025), con revisiones posteriores al origen.",
+    "Sin clima: se incorpora cuando exista la tabla estatal de NOAA.",
+    "Una sola ventana de validacion de 12 meses y 3-4 anios de entrenamiento por estado.",
+    "Backtest historico; no es una proyeccion futura."
+  ]
+}
