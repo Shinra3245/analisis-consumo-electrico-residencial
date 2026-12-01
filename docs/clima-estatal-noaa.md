@@ -320,3 +320,7 @@ La integración de estos datos al dashboard, así como su publicación en S3, co
 En la vista **Clima**, elegir un estado y un periodo entre enero de 2020 y diciembre de 2025. La tabla muestra temperatura media en °C, precipitación en mm, grados-día en las unidades originales de NOAA y ventas residenciales de EIA en MWh. El cruce por estado y mes encontró exactamente una observación final de EIA por cada uno de los 3,600 registros de NOAA. DC queda fuera de esta serie climática. Alaska y Hawái muestran un guion para los grados-día que faltan.
 
 El generador del paquete Gold v2 conserva los estados histórico y sujeto a revisión que declara NOAA. La consulta mensual y la muestra horaria de Open-Meteo en Colorado aparecen por separado.
+
+### Comparación horaria del piloto de Colorado
+
+La vista Clima también compara 163 horas comunes de enero de 2018. El generador toma el inicio de cada intervalo de ResStock (marca final menos 15 minutos), convierte de EST fijo a UTC y suma cuatro intervalos por vivienda. Luego promedia las cinco viviendas simuladas del piloto de Colorado y muestra las temperaturas Open-Meteo de Denver y Grand Junction en la misma hora UTC. La primera hora común es el 1 de enero a las 05:00 UTC y la última es el 7 de enero a las 23:00 UTC. Las temperaturas son referencias regionales y la comparación es descriptiva.

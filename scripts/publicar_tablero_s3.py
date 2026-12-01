@@ -198,7 +198,7 @@ def build_bundle(web_dir: Path, data_dir: Path) -> tuple[str, bytes, dict]:
     if missing_tables:
         raise ValueError(f"Faltan tablas contractuales v2 en el manifiesto: {sorted(missing_tables)}")
 
-    expected_tables = EXPECTED_V2_TABLES | (actual_table_keys & {"gold_climate_noaa_monthly"})
+    expected_tables = EXPECTED_V2_TABLES | (actual_table_keys & {"gold_climate_noaa_monthly", "gold_climate_resstock_hourly"})
     scale_table = "gold_resstock_scale10k_monthly"
     if scale_table in actual_table_keys:
         scale = manifest.get("scale10k", {})
