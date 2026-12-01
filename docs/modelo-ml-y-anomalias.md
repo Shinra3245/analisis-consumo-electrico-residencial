@@ -102,7 +102,7 @@ Variante con clima de la Parte A (ronda `r2`, sección 1.10):
 ```bash
 python scripts/modelo_ml_consumo_estatal.py --clima datos/clima_estatal/noaa_state_climate_monthly_v1.csv --evaluar-test
 ```
-Dependencias de la Parte B: pandas y numpy. Versiones verificadas en Linux el 2026-12-01: Python 3.14, pandas 3.0.3, numpy 2.5.5, scikit-learn 1.9.1 y pyarrow 26.0.1 (solo para leer el Parquet). Todas las salidas se escriben con saltos de línea LF.
+Dependencias de la Parte B: pandas y numpy. Versiones verificadas en Linux el 2026-12-01: Python 3.14, pandas 3.0.3, numpy 2.5.5, scikit-learn 1.9.1 y pyarrow 26.0.1 (solo para leer el Parquet). Todas las salidas se escriben con saltos de línea LF. Los flotantes del resumen JSON de la Parte A se redondean a 12 cifras significativas, porque el RandomForest en paralelo varía el último dígito entre corridas; las cifras publicadas no cambian. La reproducción en un clon limpio con un entorno nuevo (2026-12-01) dio salidas idénticas byte a byte.
 
 Salidas de la Parte A en `datos/analitica_v2/`: `ml_predicciones_estatales_r1.csv`, `ml_metricas_por_estado_r1.csv`, `ml_resumen_r1.json` (la ronda 0 produjo los equivalentes `_v1`). Dependencias: pandas, numpy, scikit-learn.
 

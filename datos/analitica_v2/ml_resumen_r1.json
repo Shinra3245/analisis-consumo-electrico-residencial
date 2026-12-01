@@ -236,248 +236,248 @@
       {
         "min_samples_leaf": 3,
         "max_features": 0.2,
-        "sMAPE_pooled_val": 6.077860748141572
+        "sMAPE_pooled_val": 6.07786074814
       },
       {
         "min_samples_leaf": 3,
         "max_features": 0.33,
-        "sMAPE_pooled_val": 6.2374689124494616
+        "sMAPE_pooled_val": 6.23746891245
       },
       {
         "min_samples_leaf": 3,
         "max_features": 0.6,
-        "sMAPE_pooled_val": 6.455162911244152
+        "sMAPE_pooled_val": 6.45516291124
       },
       {
         "min_samples_leaf": 5,
         "max_features": 0.2,
-        "sMAPE_pooled_val": 5.935352711012076
+        "sMAPE_pooled_val": 5.93535271101
       },
       {
         "min_samples_leaf": 5,
         "max_features": 0.33,
-        "sMAPE_pooled_val": 6.078142484566046
+        "sMAPE_pooled_val": 6.07814248457
       },
       {
         "min_samples_leaf": 5,
         "max_features": 0.6,
-        "sMAPE_pooled_val": 6.338982366305753
+        "sMAPE_pooled_val": 6.33898236631
       },
       {
         "min_samples_leaf": 10,
         "max_features": 0.2,
-        "sMAPE_pooled_val": 5.855163036488966
+        "sMAPE_pooled_val": 5.85516303649
       },
       {
         "min_samples_leaf": 10,
         "max_features": 0.33,
-        "sMAPE_pooled_val": 5.844540824925788
+        "sMAPE_pooled_val": 5.84454082493
       },
       {
         "min_samples_leaf": 10,
         "max_features": 0.6,
-        "sMAPE_pooled_val": 6.040901345469136
+        "sMAPE_pooled_val": 6.04090134547
       },
       {
         "min_samples_leaf": 20,
         "max_features": 0.2,
-        "sMAPE_pooled_val": 5.918377815521221
+        "sMAPE_pooled_val": 5.91837781552
       },
       {
         "min_samples_leaf": 20,
         "max_features": 0.33,
-        "sMAPE_pooled_val": 5.784953881690889
+        "sMAPE_pooled_val": 5.78495388169
       },
       {
         "min_samples_leaf": 20,
         "max_features": 0.6,
-        "sMAPE_pooled_val": 5.763380124633278
+        "sMAPE_pooled_val": 5.76338012463
       }
     ],
     "ml_demografia": [
       {
         "min_samples_leaf": 3,
         "max_features": 0.2,
-        "sMAPE_pooled_val": 6.0999715250053
+        "sMAPE_pooled_val": 6.09997152501
       },
       {
         "min_samples_leaf": 3,
         "max_features": 0.33,
-        "sMAPE_pooled_val": 6.113134469988653
+        "sMAPE_pooled_val": 6.11313446999
       },
       {
         "min_samples_leaf": 3,
         "max_features": 0.6,
-        "sMAPE_pooled_val": 6.24290267154983
+        "sMAPE_pooled_val": 6.24290267155
       },
       {
         "min_samples_leaf": 5,
         "max_features": 0.2,
-        "sMAPE_pooled_val": 6.035916154645007
+        "sMAPE_pooled_val": 6.03591615465
       },
       {
         "min_samples_leaf": 5,
         "max_features": 0.33,
-        "sMAPE_pooled_val": 6.052860158989374
+        "sMAPE_pooled_val": 6.05286015899
       },
       {
         "min_samples_leaf": 5,
         "max_features": 0.6,
-        "sMAPE_pooled_val": 6.1661806395519685
+        "sMAPE_pooled_val": 6.16618063955
       },
       {
         "min_samples_leaf": 10,
         "max_features": 0.2,
-        "sMAPE_pooled_val": 6.001238205751557
+        "sMAPE_pooled_val": 6.00123820575
       },
       {
         "min_samples_leaf": 10,
         "max_features": 0.33,
-        "sMAPE_pooled_val": 5.920487633645466
+        "sMAPE_pooled_val": 5.92048763365
       },
       {
         "min_samples_leaf": 10,
         "max_features": 0.6,
-        "sMAPE_pooled_val": 5.948878299928618
+        "sMAPE_pooled_val": 5.94887829993
       },
       {
         "min_samples_leaf": 20,
         "max_features": 0.2,
-        "sMAPE_pooled_val": 5.993049485423038
+        "sMAPE_pooled_val": 5.99304948542
       },
       {
         "min_samples_leaf": 20,
         "max_features": 0.33,
-        "sMAPE_pooled_val": 5.833921469950392
+        "sMAPE_pooled_val": 5.83392146995
       },
       {
         "min_samples_leaf": 20,
         "max_features": 0.6,
-        "sMAPE_pooled_val": 5.754283232723188
+        "sMAPE_pooled_val": 5.75428323272
       }
     ],
     "ml_ancla": [
       {
         "min_samples_leaf": 3,
         "max_features": 0.2,
-        "sMAPE_pooled_val": 5.431175441194812
+        "sMAPE_pooled_val": 5.43117544119
       },
       {
         "min_samples_leaf": 3,
         "max_features": 0.33,
-        "sMAPE_pooled_val": 5.590900726568153
+        "sMAPE_pooled_val": 5.59090072657
       },
       {
         "min_samples_leaf": 3,
         "max_features": 0.6,
-        "sMAPE_pooled_val": 5.766789567005275
+        "sMAPE_pooled_val": 5.76678956701
       },
       {
         "min_samples_leaf": 5,
         "max_features": 0.2,
-        "sMAPE_pooled_val": 5.31816842761067
+        "sMAPE_pooled_val": 5.31816842761
       },
       {
         "min_samples_leaf": 5,
         "max_features": 0.33,
-        "sMAPE_pooled_val": 5.477776149685946
+        "sMAPE_pooled_val": 5.47777614969
       },
       {
         "min_samples_leaf": 5,
         "max_features": 0.6,
-        "sMAPE_pooled_val": 5.665269964848916
+        "sMAPE_pooled_val": 5.66526996485
       },
       {
         "min_samples_leaf": 10,
         "max_features": 0.2,
-        "sMAPE_pooled_val": 5.19623449335688
+        "sMAPE_pooled_val": 5.19623449336
       },
       {
         "min_samples_leaf": 10,
         "max_features": 0.33,
-        "sMAPE_pooled_val": 5.314776737879623
+        "sMAPE_pooled_val": 5.31477673788
       },
       {
         "min_samples_leaf": 10,
         "max_features": 0.6,
-        "sMAPE_pooled_val": 5.570552604769343
+        "sMAPE_pooled_val": 5.57055260477
       },
       {
         "min_samples_leaf": 20,
         "max_features": 0.2,
-        "sMAPE_pooled_val": 5.118512401120822
+        "sMAPE_pooled_val": 5.11851240112
       },
       {
         "min_samples_leaf": 20,
         "max_features": 0.33,
-        "sMAPE_pooled_val": 5.188654905441326
+        "sMAPE_pooled_val": 5.18865490544
       },
       {
         "min_samples_leaf": 20,
         "max_features": 0.6,
-        "sMAPE_pooled_val": 5.3273312971279525
+        "sMAPE_pooled_val": 5.32733129713
       }
     ],
     "ml_ancla_demografia": [
       {
         "min_samples_leaf": 3,
         "max_features": 0.2,
-        "sMAPE_pooled_val": 5.565881130661696
+        "sMAPE_pooled_val": 5.56588113066
       },
       {
         "min_samples_leaf": 3,
         "max_features": 0.33,
-        "sMAPE_pooled_val": 5.714934041176144
+        "sMAPE_pooled_val": 5.71493404118
       },
       {
         "min_samples_leaf": 3,
         "max_features": 0.6,
-        "sMAPE_pooled_val": 5.8345960880380705
+        "sMAPE_pooled_val": 5.83459608804
       },
       {
         "min_samples_leaf": 5,
         "max_features": 0.2,
-        "sMAPE_pooled_val": 5.51515243412954
+        "sMAPE_pooled_val": 5.51515243413
       },
       {
         "min_samples_leaf": 5,
         "max_features": 0.33,
-        "sMAPE_pooled_val": 5.6404528938338245
+        "sMAPE_pooled_val": 5.64045289383
       },
       {
         "min_samples_leaf": 5,
         "max_features": 0.6,
-        "sMAPE_pooled_val": 5.718736222514229
+        "sMAPE_pooled_val": 5.71873622251
       },
       {
         "min_samples_leaf": 10,
         "max_features": 0.2,
-        "sMAPE_pooled_val": 5.391312008773793
+        "sMAPE_pooled_val": 5.39131200877
       },
       {
         "min_samples_leaf": 10,
         "max_features": 0.33,
-        "sMAPE_pooled_val": 5.52458107416807
+        "sMAPE_pooled_val": 5.52458107417
       },
       {
         "min_samples_leaf": 10,
         "max_features": 0.6,
-        "sMAPE_pooled_val": 5.669995922854417
+        "sMAPE_pooled_val": 5.66999592285
       },
       {
         "min_samples_leaf": 20,
         "max_features": 0.2,
-        "sMAPE_pooled_val": 5.306702709167114
+        "sMAPE_pooled_val": 5.30670270917
       },
       {
         "min_samples_leaf": 20,
         "max_features": 0.33,
-        "sMAPE_pooled_val": 5.390742590292445
+        "sMAPE_pooled_val": 5.39074259029
       },
       {
         "min_samples_leaf": 20,
         "max_features": 0.6,
-        "sMAPE_pooled_val": 5.518795621023578
+        "sMAPE_pooled_val": 5.51879562102
       }
     ]
   },
@@ -499,43 +499,43 @@
       "estados": 51,
       "global_pooled": {
         "naive": {
-          "MAE": 169935.66243464052,
-          "RMSE": 324974.9705455544,
-          "sMAPE": 6.70787369727767
+          "MAE": 169935.662435,
+          "RMSE": 324974.970546,
+          "sMAPE": 6.70787369728
         },
         "loglin": {
-          "MAE": 125860.52960163627,
-          "RMSE": 221583.61382583133,
-          "sMAPE": 5.209159850831542
+          "MAE": 125860.529602,
+          "RMSE": 221583.613826,
+          "sMAPE": 5.20915985083
         },
         "ml_calendario_lags": {
-          "MAE": 140596.84564215047,
-          "RMSE": 264361.7641094874,
-          "sMAPE": 5.763380124633277
+          "MAE": 140596.845642,
+          "RMSE": 264361.764109,
+          "sMAPE": 5.76338012463
         },
         "ml_demografia": {
-          "MAE": 140170.71778743184,
-          "RMSE": 271799.0028050371,
-          "sMAPE": 5.754283232723188
+          "MAE": 140170.717787,
+          "RMSE": 271799.002805,
+          "sMAPE": 5.75428323272
         },
         "ml_ancla": {
-          "MAE": 130215.47817841046,
-          "RMSE": 235333.103827206,
-          "sMAPE": 5.118512401120822
+          "MAE": 130215.478178,
+          "RMSE": 235333.103827,
+          "sMAPE": 5.11851240112
         },
         "ml_ancla_demografia": {
-          "MAE": 136456.56141846918,
-          "RMSE": 248208.35088260515,
-          "sMAPE": 5.306702709167114
+          "MAE": 136456.561418,
+          "RMSE": 248208.350883,
+          "sMAPE": 5.30670270917
         }
       },
       "sMAPE_mediana_por_estado": {
-        "naive": 6.876740071005762,
-        "loglin": 5.375667882435357,
-        "ml_calendario_lags": 5.5001407953473835,
-        "ml_demografia": 5.577876427556045,
-        "ml_ancla": 5.194026479041186,
-        "ml_ancla_demografia": 5.280513763088337
+        "naive": 6.87674007101,
+        "loglin": 5.37566788244,
+        "ml_calendario_lags": 5.50014079535,
+        "ml_demografia": 5.57787642756,
+        "ml_ancla": 5.19402647904,
+        "ml_ancla_demografia": 5.28051376309
       },
       "estados_donde_ml_calendario_lags_supera_ambas_baselines": 14,
       "estados_donde_ml_demografia_supera_ambas_baselines": 14,
@@ -547,43 +547,43 @@
       "estados": 51,
       "global_pooled": {
         "naive": {
-          "MAE": 134150.42344771244,
-          "RMSE": 241952.4175644465,
-          "sMAPE": 5.336387381487001
+          "MAE": 134150.423448,
+          "RMSE": 241952.417564,
+          "sMAPE": 5.33638738149
         },
         "loglin": {
-          "MAE": 142721.33584497147,
-          "RMSE": 248266.2357446778,
-          "sMAPE": 5.617429088383456
+          "MAE": 142721.335845,
+          "RMSE": 248266.235745,
+          "sMAPE": 5.61742908838
         },
         "ml_calendario_lags": {
-          "MAE": 157739.52698041074,
-          "RMSE": 290300.8287776556,
-          "sMAPE": 5.7387673639224515
+          "MAE": 157739.52698,
+          "RMSE": 290300.828778,
+          "sMAPE": 5.73876736392
         },
         "ml_demografia": {
-          "MAE": 158001.345231007,
-          "RMSE": 290545.31530515215,
-          "sMAPE": 5.836578625075199
+          "MAE": 158001.345231,
+          "RMSE": 290545.315305,
+          "sMAPE": 5.83657862508
         },
         "ml_ancla": {
-          "MAE": 141622.5167921784,
-          "RMSE": 252690.23298690125,
-          "sMAPE": 5.472223660304229
+          "MAE": 141622.516792,
+          "RMSE": 252690.232987,
+          "sMAPE": 5.4722236603
         },
         "ml_ancla_demografia": {
-          "MAE": 142517.55765721723,
-          "RMSE": 252536.11166395692,
-          "sMAPE": 5.5284463480275425
+          "MAE": 142517.557657,
+          "RMSE": 252536.111664,
+          "sMAPE": 5.52844634803
         }
       },
       "sMAPE_mediana_por_estado": {
-        "naive": 5.33192173633301,
-        "loglin": 5.320826190933302,
-        "ml_calendario_lags": 5.754786364241823,
-        "ml_demografia": 5.662636490908014,
-        "ml_ancla": 5.209525750485352,
-        "ml_ancla_demografia": 5.255852738035624
+        "naive": 5.33192173633,
+        "loglin": 5.32082619093,
+        "ml_calendario_lags": 5.75478636424,
+        "ml_demografia": 5.66263649091,
+        "ml_ancla": 5.20952575049,
+        "ml_ancla_demografia": 5.25585273804
       },
       "estados_donde_ml_calendario_lags_supera_ambas_baselines": 8,
       "estados_donde_ml_demografia_supera_ambas_baselines": 8,

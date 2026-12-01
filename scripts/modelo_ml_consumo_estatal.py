@@ -68,6 +68,17 @@ def sha256(ruta):
     return h.hexdigest()
 
 
+def redondear(o, nd=12):
+    """Flotantes a nd cifras significativas: el RandomForest en paralelo varia el ultimo digito entre corridas."""
+    if isinstance(o, dict):
+        return {k: redondear(v, nd) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [redondear(v, nd) for v in o]
+    if isinstance(o, (float, np.floating)):
+        return float(f"{float(o):.{nd}g}")
+    return o
+
+
 def cargar_demografia(ruta, ruta_manifest):
     m = json.loads(Path(ruta_manifest).read_text(encoding="utf-8"))
     real = sha256(ruta)
@@ -326,7 +337,7 @@ def main(argv=None):
         salida / f"ml_predicciones_estatales_{SUFIJO}.csv", index=False, float_format="%.4f", lineterminator="\n")
     tabla.to_csv(salida / f"ml_metricas_por_estado_{SUFIJO}.csv", index=False, float_format="%.6f", lineterminator="\n")
     with open(salida / f"ml_resumen_{SUFIJO}.json", "w", encoding="utf-8", newline="\n") as f:
-        f.write(json.dumps(resumen, indent=2, ensure_ascii=False))
+        f.write(json.dumps(redondear(resumen), indent=2, ensure_ascii=False))
 
     for part, r in resumen["resultados"].items():
         print(f"\n== {part} ({r['filas']} filas, {r['estados']} estados) ==")
