@@ -2,7 +2,7 @@
 
 **Estado al 26-nov-2026:** release v2 subida y verificada en S3 privado desde el commit `5225aa2`. No se generó URL prefirmada ni se habilitó acceso público.
 **Script de release y empaquetado:** [`scripts/publicar_tablero_s3.py`](../scripts/publicar_tablero_s3.py)
-**Insumo de datos:** Paquete Gold v2 en [`tablero/data/v2/`](../tablero/data/v2/) (11 tablas contractuales validadas)
+**Insumo de datos:** Paquete Gold v2 en [`tablero/data/v2/`](../tablero/data/v2/) (16 tablas con hash y conteo validados), más un snapshot separado del Gold Kinesis/EMR en [`tablero/data/aws-flow-summary.json`](../tablero/data/aws-flow-summary.json).
 **Esquema de datos:** `1.0` (Publicación `2.0` con soporte demográfico)
 
 ---
@@ -10,7 +10,7 @@
 ## 1. Arquitectura y Modelo de Seguridad en S3 Privado
 
 1. **Alojamiento en S3 Privado:**
-   - El artefacto web del tablero se compila en un archivo HTML completamente autocontenido (`index.html`) que integra los estilos CSS, el código modular JavaScript y los datos Gold v2 inyectados en memoria (`window.__GOLD_DATA_BUNDLE__`).
+   - El artefacto web del tablero se compila en un archivo HTML completamente autocontenido (`index.html`) que integra los estilos CSS, el código modular JavaScript, los datos Gold v2 y el snapshot verificado del resultado AWS (`window.__GOLD_DATA_BUNDLE__`).
    - La clave propuesta en el bucket S3 sigue un esquema inmutable y versionado:
      ```text
      site/releases/<release-id>/index.html
@@ -28,7 +28,8 @@
 
 3. **Estado de Servicios de Cómputo y Streaming:**
    - **EMR Serverless:** Se documenta en estado no disponible. Revalidado el 26-nov-2026: tanto `ListApplications` como `CreateApplication` devuelven `AccessDeniedException` en la cuenta Learner Lab. Todo el procesamiento Spark y analítico se mantiene reproducible en entornos locales.
-   - **Amazon Kinesis:** Sin streams activos (`ListStreams` reporta 0) ni consumidores cloud configurados. No se crean streams para evitar facturación sin consumidor cloud. El tablero opera en base a los datos Gold generados por el pipeline, sin simulación de streaming en vivo.
+   - **Amazon Kinesis:** No hay streams activos. Se creó un stream temporal para una prueba finita y se eliminó al cerrar el flujo. No hay consumidor continuo ejecutándose.
+   - **EMR sobre EC2:** Se ejecutó Spark Structured Streaming con la muestra histórica y se terminó el clúster automáticamente tras completar el paso. Esto valida el flujo de eventos para la muestra; no equivale a EMR Serverless ni a un servicio permanentemente activo.
 
 4. **Raw ResStock Scale-10k (separado del dashboard):** La selección final v2 tiene 10,000 Parquet raw validados en S3 privado (9,998 perfiles primarios y dos reemplazos). Estos objetos no forman parte del release Gold del dashboard; no se ejecutó aún Spark/QC Silver/Gold para los 10,000 perfiles. El estado, roster y hashes de selección están en [`decision-seleccion-resstock-final-v2.md`](decision-seleccion-resstock-final-v2.md).
 
@@ -182,9 +183,23 @@ Una vez cargado el objeto por el operador:
 
 ## 5. Gobernanza de datos de la release privada (revisión 2026-11-26)
 
-La release es un único HTML con 11 tablas Gold agregadas/derivadas de ResStock (CC BY 4.0), EIA-861M (dominio público, con acuse), Census PEP/TIGERweb, NOAA/NWS `c_16ap26` (dominio público; sin respaldo oficial ni presentar lo modificado como oficial) y Open-Meteo/ERA5-Land (CC BY 4.0, uso no comercial). El detalle con fuente, condición y atribución está en [`decision-publicacion-datos.md`](decision-publicacion-datos.md#revisión-de-gobernanza-release-agregada-privada-por-url-prefirmada-26-de-noviembre-de-2026).
+La release es un único HTML con 16 tablas Gold agregadas/derivadas de ResStock (CC BY 4.0), EIA-861M (dominio público, con acuse), Census PEP/TIGERweb, NOAA/NWS `c_16ap26` (dominio público; sin respaldo oficial ni presentar lo modificado como oficial) y Open-Meteo/ERA5-Land (CC BY 4.0, uso no comercial). El detalle con fuente, condición y atribución está en [`decision-publicacion-datos.md`](decision-publicacion-datos.md#revisión-de-gobernanza-release-agregada-privada-por-url-prefirmada-26-de-noviembre-de-2026).
 
 - **Admisible:** compartir el `index.html` agregado con una URL prefirmada temporal para evaluación académica privada, siempre que el HTML conserve atribuciones, el disclaimer de ResStock y el aviso de transformación.
 - **Pendiente:** Census PEP/TIGERweb no mostró en las páginas oficiales consultadas una cláusula explícita de licencia de redistribución (solo exigen citar la fuente); se considera admisible provisional en uso privado y no debe difundirse públicamente hasta confirmarlo. El XLSX de EIA sigue sin verificar por material de terceros.
 - **Fuera del bucket y del repositorio:** crudos ResStock/Parquet, selección de 10 000 IDs, XLSX de EIA, JSON de Open-Meteo, credenciales, nombre del bucket/cuenta y cualquier URL prefirmada.
 - **Uso no comercial:** si el tablero pasa a un contexto comercial o público con publicidad/cobro, se debe reevaluar Open-Meteo (plan de pago) y la lectura de «research purposes only» de ResStock.
+
+## 6. Resultado del flujo AWS visible en el dashboard
+
+La corrida finita `resstock-e2e-20261201035716` completó el recorrido Kinesis → Spark Structured Streaming en EMR sobre EC2 → S3. Su fila Gold original tiene 246 bytes y SHA-256 `64a9ef8bc62198d7d77b7191d4670f72c9d1737bf450c9a344cd399363fd6c81`; informa 12 eventos, 12 IDs únicos, un perfil, 1.890990 kWh y el periodo 1-ene-2018 05:00–07:45 UTC. La huella de los eventos de origen coincide con `67e1e759…705db668`.
+
+El frontend presenta esa fila en **Calidad de datos** después de verificar el snapshot y su manifiesto [`aws-flow-manifest.json`](../tablero/data/aws-flow-manifest.json). El artefacto [`aws-flow-summary.json`](../tablero/data/aws-flow-summary.json) conserva los mismos bytes que la fila Gold de S3. Los dos empaquetadores validan la trazabilidad antes de incluirlos en el HTML autónomo.
+
+Esta integración es una publicación estática verificable: el profesor puede inspeccionar el recorrido y los valores desde la web y contrastarlos con los objetos privados en S3. El navegador no recibe credenciales ni consulta S3 o Kinesis en runtime. No es un feed continuo ni una URL pública estable. Para reconstruir la instantánea desde otro resultado, se usa `scripts/importar_evidencia_flujo_aws.py` con la salida JSON descargada desde S3 y su SHA-256.
+
+### Release final de demostración con el flujo integrado (30-nov-2026)
+
+Se generó y publicó el HTML autónomo con el snapshot de la corrida AWS descrita arriba en `site/releases/v2-flow-proof-final-20261130/`. `index.html` tiene 11,622,048 bytes y SHA-256 `5813790c6a313637f18b4d8c09b5361bc02218d933f3b4ad7b4228b09a8be987`; `release_manifest.json` tiene 4,744 bytes y SHA-256 `ea8a72ce9b0f50421fea37e77342a791830c78d4d989543a9816c7320d3177c8`. Ambos objetos se escribieron de forma condicional en claves nuevas, con sus metadatos SHA-256 y SSE-S3. `HeadObject` confirmó tamaños, tipos de contenido, cifrado y metadatos; se descargaron ambos objetos desde S3 y los SHA-256 resultaron idénticos a los artefactos locales. El bucket permanece privado y no se generó endpoint público.
+
+La página de demostración muestra el flujo como evidencia histórica: Kinesis → Spark Structured Streaming en EMR sobre EC2 → S3 Gold. No consulta la nube en tiempo real. El dashboard local y el HTML de esta release se validaron en navegador; la release no equivale a procesar globalmente los 10,000 perfiles ResStock.

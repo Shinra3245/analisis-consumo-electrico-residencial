@@ -283,6 +283,20 @@ main, main:focus, main:focus-visible { outline: 0; }
 .quality-score { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
 .quality-score strong { color: var(--res); font-size: 16px; }
 .quality-score span { color: var(--ink-2); font-size: 13px; }
+.flow-path { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; list-style: none; padding: 0; margin: 16px 0; }
+.flow-stage { min-width: 0; display: flex; align-items: flex-start; gap: 10px; padding: 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+.flow-stage-n { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--res); color: #fff; font-size: 12px; font-weight: 800; }
+.flow-stage div { min-width: 0; display: grid; gap: 3px; }
+.flow-stage strong { font-size: 14px; }
+.flow-stage span:last-child { color: var(--ink-2); font-size: 12px; line-height: 1.45; }
+.flow-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.flow-metrics div { min-width: 0; padding: 11px 13px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); }
+.flow-metrics dt { color: var(--ink-3); font-size: 12px; font-weight: 650; }
+.flow-metrics dd { margin: 4px 0 0; color: var(--ink); font-size: clamp(16px, 2vw, 21px); font-weight: 750; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.flow-period, .flow-hash, .flow-s3-key { margin: 12px 0 0; color: var(--ink-2); font-size: 13px; }
+.flow-hash code, .flow-s3-key code { overflow-wrap: anywhere; font-size: 11px; }
+.flow-path + .flow-metrics { margin-top: 4px; }
+@media (max-width: 700px) { .flow-path { grid-template-columns: 1fr; } .flow-metrics { grid-template-columns: 1fr; } }
 .quality-note { margin: 12px 0 0; color: var(--ink-2); line-height: 1.5; }
 .scale { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-2); margin-top: 6px; }
 .scale i { flex: 1; max-width: 220px; height: 8px; border-radius: 4px; }

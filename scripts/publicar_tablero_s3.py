@@ -273,6 +273,32 @@ def build_bundle(web_dir: Path, data_dir: Path) -> tuple[str, bytes, dict]:
             "sha256": actual_sha,
         }
 
+    # Incluye como artefacto aparte el Gold mínimo del flujo AWS probado.
+    flow_root = ROOT / "tablero/data"
+    flow_manifest_target = flow_root / "aws-flow-manifest.json"
+    flow_manifest_file = verify_safe_file_within_root(flow_manifest_target, flow_root)
+    flow_manifest_raw = flow_manifest_file.read_bytes()
+    flow_manifest = json.loads(flow_manifest_raw.decode("utf-8"))
+    flow_entry = flow_manifest.get("artifact", {})
+    if (flow_manifest.get("schema_version") != "1.0"
+            or flow_manifest.get("evidence_type") != "kinesis_emr_spark_gold_snapshot"
+            or flow_entry.get("file") != "aws-flow-summary.json"):
+        raise ValueError("Falta un manifiesto válido para la evidencia del flujo Kinesis/EMR.")
+    flow_target = flow_root / flow_entry["file"]
+    flow_file = verify_safe_file_within_root(flow_target, flow_root)
+    flow_raw = flow_file.read_bytes()
+    flow_source = flow_manifest.get("source", {})
+    if (len(flow_raw) != flow_entry.get("bytes") or sha256_bytes(flow_raw) != flow_entry.get("sha256")
+            or flow_source.get("object_bytes") != len(flow_raw)
+            or flow_source.get("object_sha256") != sha256_bytes(flow_raw)):
+        raise ValueError("Integridad fallida en la evidencia Gold del flujo AWS.")
+    flow_row = json.loads(flow_raw.decode("utf-8"))
+    if (flow_entry.get("rows") != 1 or flow_row.get("stream") != flow_source.get("run_id")
+            or flow_row.get("sha256") != flow_source.get("input_events_sha256")):
+        raise ValueError("La fila Gold del flujo AWS no coincide con su manifiesto de origen.")
+    files["aws-flow-manifest.json"] = flow_manifest_raw.decode("utf-8")
+    files["aws-flow-summary.json"] = flow_raw.decode("utf-8")
+
     # Empaquetado estático de HTML, CSS y JavaScript
     html_src = index_file.read_text(encoding="utf-8")
     css_src = css_file.read_text(encoding="utf-8")
@@ -322,6 +348,13 @@ def build_bundle(web_dir: Path, data_dir: Path) -> tuple[str, bytes, dict]:
         "tables_count": len(tables_meta),
         "total_rows": total_rows,
         "tables": tables_meta,
+        "aws_flow_evidence": {
+            "run_id": flow_source.get("run_id"),
+            "source_key": flow_source.get("object_key"),
+            "source_sha256": flow_source.get("object_sha256"),
+            "snapshot_sha256": flow_entry.get("sha256"),
+            "events": flow_source.get("expected_events"),
+        },
     }
 
     return html_out, bundle_bytes, data_summary
@@ -512,7 +545,7 @@ def main() -> int:
             "release_id": release_id,
             "built_at_utc": now_str,
             "schema_version": "1.0",
-            "package_version": "2.0",
+            "package_version": "2.1",
             "artifact": {
                 "file": "index.html",
                 "bytes": bundle_size,
