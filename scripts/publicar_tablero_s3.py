@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prepara un release local reproducible del dashboard web con Gold v2 y soporte de carga privada a S3.
 
-Por defecto, opera en modo local/plan: valida estrictamente las 11 tablas del paquete Gold v2
+Por defecto, opera en modo local/plan: valida estrictamente las 12 tablas del paquete Gold v2
 frente a su manifiesto y reglas QC, rechaza symlinks y escapes en cada componente de archivo,
 compila un HTML autocontenido e inmutable en un directorio de staging hermano, verifica
 íntegramente el HTML y release_manifest.json en disco y realiza un renombrado atómico, sin invocar
@@ -25,9 +25,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# Contrato estricto: las 11 tablas Gold esperadas en v2
+# Contrato estricto: las 12 tablas Gold esperadas en v2
 EXPECTED_V2_TABLES = {
     "gold_eia_monthly",
+    "gold_resstock_state_annual",
     "gold_resstock_monthly",
     "gold_resstock_pattern",
     "gold_resstock_pattern_aggregate",
@@ -158,7 +159,7 @@ def validate_bucket_name(bucket: str) -> None:
 
 
 def build_bundle(web_dir: Path, data_dir: Path) -> tuple[str, bytes, dict]:
-    """Valida exhaustivamente el manifiesto v2, las 11 tablas contractuales y compila el HTML."""
+    """Valida exhaustivamente el manifiesto v2, las 12 tablas contractuales y compila el HTML."""
     manifest_target = data_dir / "manifest.json"
     index_target = web_dir / "index.html"
     css_target = web_dir / "css/styles.css"
@@ -189,7 +190,7 @@ def build_bundle(web_dir: Path, data_dir: Path) -> tuple[str, bytes, dict]:
     if qc_status not in ("VALID", "VALID_WITH_WARNINGS"):
         raise ValueError(f"Estado de calidad no válido en el manifiesto de datos: '{qc_status}'.")
 
-    # Validación de inventario contractual de las 11 tablas
+    # Validación de inventario contractual de las 12 tablas
     tables_dict = manifest.get("tables", {})
     actual_table_keys = set(tables_dict.keys())
 

@@ -12,6 +12,10 @@ export const TABLES = {
     columns: ['period', 'state_code', 'data_status', 'sales_mwh'],
     source: 'eia',
   },
+  gold_resstock_state_annual: {
+    columns: ['state_code', 'year', 'models', 'total_mwh', 'mean_kwh', 'housing_types'],
+    source: 'resstock',
+  },
   gold_resstock_monthly: {
     columns: ['bldg_id', 'source_period', 'kwh_month', 'state_code', 'housing_type'],
     source: 'resstock',

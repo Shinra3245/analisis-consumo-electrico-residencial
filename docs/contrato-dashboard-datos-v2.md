@@ -3,7 +3,7 @@
 **Estado:** Implementado y verificado en `tablero/data/v2/` (con compatibilidad garantizada hacia atrás con `tablero/data/v1/`).
 **Script generador:** [`scripts/generar_datos_tablero.py`](../scripts/generar_datos_tablero.py) y flag `--export-tablero` en [`scripts/job_spark_piloto.py`](../scripts/job_spark_piloto.py).
 **Esquema:** `1.0` (estándar contractual común consumido por el tablero web; la versión `v2` corresponde a la publicación del paquete de datos).
-**Ubicación de entrega:** `tablero/data/v2/` (paquete completo de 11 tablas Gold + `manifest.json`).
+**Ubicación de entrega:** `tablero/data/v2/` (paquete completo de 12 tablas Gold + `manifest.json`).
 
 ---
 
@@ -11,6 +11,7 @@
 
 1. **Separación estricta de fuentes:**
    - **ResStock:** 10 modelos físicos de simulación energética residencial (AMY 2018; 5 en Colorado, 5 en Nueva York). Son perfiles individuales exploratorios, no lecturas de medidores de hogares reales ni una muestra representativa estatal o nacional.
+   - **ResStock estatal:** 549,971 modelos con simulación exitosa en el escenario base AMY 2018. Cada fila estatal contiene energía anual ponderada en MWh, media por vivienda en kWh, número de modelos y tipos de vivienda presentes.
    - **EIA-861M:** Ventas residenciales agregadas reportadas oficialmente por empresas de servicios públicos (utilities) para 51 jurisdicciones (50 estados + DC).
    - **Open-Meteo (ERA5-Land):** Reanálisis meteorológico horario en 2 celdas de Colorado (Denver y Grand Junction) del 1 al 7 de enero de 2018. Desacoplado del consumo, sin uniones espaciales ni temporales artificiales.
    - **Demografía Estatal (US Census Bureau PEP Vintage 2025 + EIA-861M):** Tabla macroestadística anual a nivel jurisdicción para 51 entidades (50 estados + Distrito de Columbia) durante los años 2020 a 2025 (306 registros exactos).
@@ -27,7 +28,7 @@
 5. **Bloqueo exacto de la comparación Colorado/EIA (87.16%):**
    - Se prohíbe presentar la cifra de 87.16% como una métrica de precisión o exactitud. Corresponde a una comparación no representativa entre poblaciones dispares.
 6. **Compatibilidad hacia atrás sin pérdida de vistas:**
-   - La publicación v2 incluye las 11 tablas requeridas por las seis vistas del tablero (`resumen`, `patrones`, `clima`, `anomalias`, `estimaciones`, `calidad`). Al cambiar el origen de datos mediante `?data=data/v1/`, el tablero reconoce el manifiesto 1.0 y muestra estados pendientes para la sección demográfica sin vaciar las vistas preexistentes.
+   - La publicación v2 incluye las 12 tablas requeridas por las seis vistas del tablero (`resumen`, `patrones`, `clima`, `anomalias`, `estimaciones`, `calidad`). Al cambiar el origen de datos mediante `?data=data/v1/`, el tablero reconoce el manifiesto 1.0 y muestra estados pendientes para la sección demográfica sin vaciar las vistas preexistentes.
 
 ---
 
@@ -36,6 +37,7 @@
 | Archivo | Grano / Clave primaria | Filas | Bytes | SHA-256 | Fuente |
 |---|---|---:|---:|---|---|
 | [`gold_eia_monthly.json`](../tablero/data/v2/gold_eia_monthly.json) | `(period, state_code)` | 5,304 | 601,763 | `af48f3b56264759b5f261c088125e3545c40e012015b228ed7307b9fc01da825` | EIA-861M |
+| [`gold_resstock_state_annual.json`](../tablero/data/v2/gold_resstock_state_annual.json) | `(state_code, year)` | 51 | 16,083 | `93bb39ffa7dd6a893604764ccfe8ad77e5c0b1740e3e5c8753341efec15ae986` | NREL ResStock AMY 2018 |
 | [`gold_resstock_monthly.json`](../tablero/data/v2/gold_resstock_monthly.json) | `(bldg_id, source_period)` | 120 | 20,187 | `9ad49b84ca04544d298316f6ab680afc6af2938ae89d26538398b735e94d5a10` | NREL ResStock |
 | [`gold_resstock_pattern.json`](../tablero/data/v2/gold_resstock_pattern.json) | `(bldg_id, period_local, day_type, hour_local, utc_offset_minutes)` | 6,730 | 3,255,238 | `81de45ee3a4f6b56b8365b9619e9baaa2fce76941c20468facbd75aae98af52c` | NREL ResStock |
 | [`gold_resstock_pattern_aggregate.json`](../tablero/data/v2/gold_resstock_pattern_aggregate.json) | `(state_code, housing_type, time_zone, period_local, day_type, hour_local, utc_offset_minutes)` | 6,730 | 3,714,866 | `14e4cfcfb591bf69f851a10b1af53e756a728da21c3bf259c9a51bf5a0b32f0e` | NREL ResStock |

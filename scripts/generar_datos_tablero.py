@@ -144,7 +144,7 @@ def validate_paths(input_dir: str, output_dir: str, overwrite: bool) -> Tuple[st
         if (
             manifest.get("schema_version") not in ("1.0", "2.0")
             or manifest.get("generator_script") != "scripts/generar_datos_tablero.py"
-            or actual_files not in (PREVIOUS_EXPECTED_FILES, EXPECTED_OUTPUT_FILES, EXPECTED_OUTPUT_FILES_V2)
+            or actual_files not in (PREVIOUS_EXPECTED_FILES, EXPECTED_OUTPUT_FILES, EXPECTED_OUTPUT_FILES_V2, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json"})
         ):
             raise ValueError(
                 "--overwrite solo reemplaza una exportación Gold reconocida sin archivos adicionales; "
@@ -1327,6 +1327,14 @@ def main() -> int:
             "gold_climate": (records_climate, "gold_climate.json", ["point_id", "timestamp_utc"]),
         }
 
+        if is_v2:
+            source_path = os.path.join(os.path.dirname(__file__), "../datos/resstock_estatal_2018.json")
+            with open(source_path, encoding="utf-8") as source:
+                annual = json.load(source)
+            payloads["gold_resstock_state_annual"] = (
+                annual["rows"], "gold_resstock_state_annual.json", ["state_code", "year"]
+            )
+
         if is_v2 and records_demography:
             payloads["gold_demography_state_year"] = (
                 records_demography,
@@ -1366,6 +1374,8 @@ def main() -> int:
             "climate": "2018-01-01 to 2018-01-07, 2 point locations in Colorado (Denver, Grand Junction), ERA5-Land hourly"
         }
         if is_v2:
+            coverage_summary["resstock_state_annual"] = "AMY 2018, weighted annual electricity use, 50 states and DC"
+            tables_meta["gold_resstock_state_annual"].update(source_url=annual["source"], source_sha256=annual["sha256"])
             coverage_summary["demography"] = "2020 through 2025 (51 jurisdictions: 50 states + DC), annual residential sales, population estimates (Vintage 2025) and density"
 
         methodology_sep = {
