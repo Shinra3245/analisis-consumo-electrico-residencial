@@ -47,7 +47,7 @@ EVENTOS_POR_CELDA, N_FALTANTES = 4, 12
 DURACIONES = (1, 2, 3, 6, 12)
 MAG_AUMENTO = {"low": 0.5, "mid": 1.0, "high": 2.0}     # factor = 1 + m
 MAG_CAIDA = {"low": 0.5, "mid": 0.8, "high": 0.95}      # factor = 1 - m
-MARGEN_BORDE_H, SEPARACION_H, CONTEXTO_H = 48, 12, 6
+MARGEN_BORDE_H, SEPARACION_H, CONTEXTO_H = 48, 12, 4   # contexto 4 h: decision de salida (4.2)
 CATS = ("aumento", "caida", "faltante")
 GRUPOS = (("aumento", ("aumento",)), ("caida", ("caida",)), ("faltante", ("faltante",)),
           ("aumento+caida", ("aumento", "caida")))

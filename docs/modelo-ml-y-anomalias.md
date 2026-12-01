@@ -1,7 +1,7 @@
 # Modelo ML estatal y anomalías ResStock (Bloque 3)
 
-**Responsable:** Diego Emilio Ortiz Vilchez · **Rama:** `feat/diego-ml-anomalias`
-**Estado:** Parte A (ML) completada (sección 3). Parte B (anomalías ResStock) con protocolo fijado (sección 4.1) y pendiente de ejecución.
+**Responsable:** Diego Emilio Ortiz Vilchez (Partes A y B hasta el protocolo y la calibración inicial) · **Continuación desde el 2026-12-01:** Omar, con apoyo de Claude (ronda 1 de la Parte B, evaluación en CO, variante con clima y cierre).
+**Estado:** Parte A completada, con la variante exploratoria con clima incluida (secciones 3 y 3.7). Parte B evaluada en CO una sola vez (sección 4.2).
 
 ## 1. Parte A — Protocolo de evaluación (fijado antes de observar métricas de 2025)
 
@@ -98,7 +98,11 @@ Parte B:
 python scripts/detectar_anomalias_resstock.py             # calibración en NY y candidatos observados
 python scripts/detectar_anomalias_resstock.py --evaluar  # añade la evaluación en CO
 ```
-Dependencias de la Parte B: pandas y numpy.
+Variante con clima de la Parte A (ronda `r2`, sección 1.10):
+```bash
+python scripts/modelo_ml_consumo_estatal.py --clima datos/clima_estatal/noaa_state_climate_monthly_v1.csv --evaluar-test
+```
+Dependencias de la Parte B: pandas y numpy. Versiones verificadas en Linux el 2026-12-01: Python 3.14, pandas 3.0.3, numpy 2.5.5, scikit-learn 1.9.1 y pyarrow 26.0.1 (solo para leer el Parquet). Todas las salidas se escriben con saltos de línea LF.
 
 Salidas de la Parte A en `datos/analitica_v2/`: `ml_predicciones_estatales_r1.csv`, `ml_metricas_por_estado_r1.csv`, `ml_resumen_r1.json` (la ronda 0 produjo los equivalentes `_v1`). Dependencias: pandas, numpy, scikit-learn.
 
@@ -158,6 +162,21 @@ El RF con ancla estacional es el modelo con menor sMAPE mediano por estado en 20
 - Las baselines entrenan desde 2018; los RF, con objetivos desde 2021.
 - El bootstrap trata a los estados como independientes, aunque comparten clima regional; los intervalos son probablemente más estrechos de lo real.
 - No se estimaron intervalos de predicción por mes.
+
+### 3.7 Variante con clima (evaluación exploratoria, sección 1.10)
+
+Salidas: `datos/analitica_v2/ml_*_r2.*`. Las seis variantes `_r1` dan cifras idénticas dentro de `_r2`; solo se añade `ml_ancla_clima`. Los hiperparámetros elegidos en validación son `min_samples_leaf = 20` y `max_features = 0.2`, otra vez en el extremo de la malla.
+
+| Partición | `ml_ancla_clima`: sMAPE mediana / agregado | Mejor referencia del resto | Estados que superan a ambas baselines |
+|---|---|---|---|
+| Validación 2024 | 4.98 / 4.94 | `ml_ancla` 5.19 / 5.12 | 31 de 51 |
+| Prueba 2025 (exploratoria) | **5.04** / 5.40 | Seasonal Naive 5.33 / **5.34** | 18 de 51 |
+
+- Es la variante con menor sMAPE mediano por estado en ambas particiones, y supera a ambas baselines en más estados que `ml_ancla` (18 frente a 11 en 2025). Es coherente con la hipótesis de la ronda 0: el clima del mismo mes del año previo explica parte del ruido del ancla.
+- **No cumple el criterio de 1.5:** en el agregado de 2025, la Seasonal Naive (5.34) sigue por debajo (5.40).
+- Por ser una segunda mirada a 2025, la conclusión de 3.5 **no cambia** y `ml_ancla` sigue siendo el modelo primario. Una confirmación requeriría un periodo nuevo (2026), no disponible.
+- DC no tiene clima propio, y Alaska y Hawái no tienen HDD ni CDD; esas filas usan el soporte nativo de faltantes del RandomForest.
+- No se calculó bootstrap para esta variante.
 
 ## 4. Parte B — Anomalías en perfiles ResStock
 
@@ -239,4 +258,32 @@ Además, el script deja de imprimir y de guardar los candidatos observados de CO
 - Sin intervalos de confianza: con 60 eventos por categoría y conjunto, las diferencias pequeñas no son concluyentes.
 
 ### 4.2 Resultados
-_(se completan después de ejecutar el script con los datos reales)_
+
+**Diseño inicial (antes de la ronda 1; solo como registro).** Calibración en NY: `z_up = 10` y `ratio_down = 0.3`, dos parámetros en el borde de la malla, y `min_run_hours = 2`. F1 agrupado 0.38. Recall de aumento 0.30, caída 0.55 y faltante 0.72; precisión de aumento 0.09. Esa corrida imprimió también los candidatos observados de CO (134 de aumento y 286 de caída). Se vieron, pero no se usaron en ninguna decisión. El diagnóstico y los cambios están en 4.1.9.
+
+**Parámetros de la ronda 1, elegidos solo con NY:** `z_up = 8` (z en logaritmo), `ratio_down = 0.3` y `min_run_hours = 3`. Los dos últimos quedan **en el borde** de sus mallas; `z_up` no. No se amplió la malla, por la regla de una sola ronda.
+
+**Métricas sintéticas** (`anomalias_resstock_metricas_v1.csv`; 60 eventos por categoría y conjunto). La evaluación en CO se ejecutó una sola vez; su consola completa está en `anomalias_resstock_evaluacion_consola_v1.txt`.
+
+| Categoría | Calibración NY: recall / precisión / alertas | Evaluación CO: recall / precisión / alertas |
+|---|---|---|
+| aumento | 0.183 / 0.172 / 64 | **0.017** / 0.056 / 18 |
+| caída | 0.417 / 0.595 / 42 | 0.450 / 0.509 / 55 |
+| faltante | 1.000 / 1.000 / 60 | 1.000 / 1.000 / 60 |
+| aumento + caída | 0.300 / 0.340 / 106 | 0.233 / 0.397 / 73 |
+
+Recall por magnitud en CO: aumento 0.00, 0.00 y 0.05 (×1.5, ×2 y ×3); caída 0.10, 0.70 y 0.55 (×0.5, ×0.2 y ×0.05).
+
+**Sensibilidad a `min_run_hours` en CO** (`anomalias_resstock_sensibilidad_v1.csv`, descriptiva, con los demás parámetros fijos). Con 1 hora, el recall de caída sube a 0.72 a costa de 358 alertas, con precisión 0.13. Con 6 horas, la precisión de caída llega a 0.88, pero el recall baja a 0.25. El aumento no supera un recall de 0.18 con ningún valor.
+
+**Lectura:**
+- **Faltantes:** detección completa en ambos conjuntos, sin falsas alarmas, tras quitarles la racha mínima.
+- **Caídas:** desempeño moderado y estable entre NY y CO (F1 0.49 y 0.48). Se detectan bien las caídas fuertes (×0.2 o menos); las de ×0.5 casi no.
+- **Aumentos: el detector no funciona.** En CO detecta 1 de 60 eventos. La ronda 1 redujo las falsas alarmas (de 218 a 64 alertas de aumento en NY), pero la escala logarítmica, con su umbral alto, deja fuera aumentos de hasta ×3. El consumo horario de estas viviendas varía por sí mismo en esos órdenes, así que un aumento multiplicativo corto no se distingue de la variación normal con esta línea base. Es un **resultado negativo** y se reporta así.
+- La mejora del F1 agrupado en NY (de 0.38 a 0.56) viene casi toda de los faltantes. En aumento y caída, el F1 de la ronda 1 (0.32) es comparable al del diseño inicial (0.27 en NY), no una mejora clara.
+
+**Candidatos observados sobre los datos originales** (`kind = unlabeled_alert`; **no son fallas ni anomalías confirmadas**, porque la fuente es una simulación física): NY, 58 de aumento y 20 de caída; CO, 18 de aumento y 27 de caída. No hay faltantes en los datos reales.
+
+**Salidas versionadas** (`datos/analitica_v2/`): 483 casos (360 sintéticos y 123 observados) y 6 034 filas de serie. Decisión de salida tomada después de la evaluación, sin cambio de métricas: el contexto de `serie_casos` se redujo de ±6 a ±4 horas para mantener el archivo por debajo de ~1 MB (pasa de 1.10 a 0.83 MB). Se comprobó que métricas, casos, sensibilidad, resumen y consola quedan idénticos byte a byte.
+
+**Limitaciones adicionales:** una sola semilla de inyección y 60 eventos por categoría, sin intervalos de confianza; dos de los tres parámetros quedan en el borde de la malla; las cifras no se extrapolan a otros estados, tipos de vivienda ni años.
