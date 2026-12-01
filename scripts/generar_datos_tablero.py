@@ -144,7 +144,7 @@ def validate_paths(input_dir: str, output_dir: str, overwrite: bool) -> Tuple[st
         if (
             manifest.get("schema_version") not in ("1.0", "2.0")
             or manifest.get("generator_script") != "scripts/generar_datos_tablero.py"
-            or actual_files not in (PREVIOUS_EXPECTED_FILES, EXPECTED_OUTPUT_FILES, EXPECTED_OUTPUT_FILES_V2, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json"})
+            or actual_files not in (PREVIOUS_EXPECTED_FILES, EXPECTED_OUTPUT_FILES, EXPECTED_OUTPUT_FILES_V2, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json"}, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json", "gold_climate_noaa_monthly.json"})
         ):
             raise ValueError(
                 "--overwrite solo reemplaza una exportación Gold reconocida sin archivos adicionales; "
@@ -216,6 +216,26 @@ def verify_demography_source(demografia_dir: str) -> Tuple[Dict[str, Any], List[
         })
 
     return meta, sources_inventory
+
+
+def generate_gold_noaa_monthly():
+    """Carga el CSV canónico de NOAA con nulos explícitos para grados-día."""
+    root = os.path.join(os.path.dirname(__file__), "../datos/clima_estatal")
+    path = os.path.join(root, "noaa_state_climate_monthly_v1.csv")
+    with open(os.path.join(root, "manifest.json"), encoding="utf-8") as source:
+        manifest = json.load(source)
+    with open(path, "rb") as source:
+        digest = hashlib.file_digest(source, "sha256").hexdigest()
+    if digest != manifest["output"]["sha256"]:
+        raise ValueError("El CSV climático difiere del hash canónico de NOAA")
+    with open(path, encoding="utf-8", newline="") as source:
+        rows = list(csv.DictReader(source))
+    if len(rows) != manifest["output"]["rows"]:
+        raise ValueError("El conteo NOAA difiere del manifiesto")
+    for row in rows:
+        for field in ("temperature_mean_c", "precipitation_mm", "hdd", "cdd"):
+            row[field] = float(row[field]) if row[field] else None
+    return rows, digest
 
 
 def generate_gold_demography_state_year(csv_path: str) -> List[Dict[str, Any]]:
@@ -1335,6 +1355,12 @@ def main() -> int:
                 annual["rows"], "gold_resstock_state_annual.json", ["state_code", "year"]
             )
 
+        if is_v2:
+            noaa_rows, noaa_digest = generate_gold_noaa_monthly()
+            payloads["gold_climate_noaa_monthly"] = (
+                noaa_rows, "gold_climate_noaa_monthly.json", ["state_code", "period"]
+            )
+
         if is_v2 and records_demography:
             payloads["gold_demography_state_year"] = (
                 records_demography,
@@ -1374,6 +1400,8 @@ def main() -> int:
             "climate": "2018-01-01 to 2018-01-07, 2 point locations in Colorado (Denver, Grand Junction), ERA5-Land hourly"
         }
         if is_v2:
+            coverage_summary["climate_noaa_monthly"] = "2020-01 through 2025-12, 50 states; DC excluded; HDD/CDD unavailable for AK and HI"
+            tables_meta["gold_climate_noaa_monthly"]["source_sha256"] = noaa_digest
             coverage_summary["resstock_state_annual"] = "AMY 2018, weighted annual electricity use, 50 states and DC"
             tables_meta["gold_resstock_state_annual"].update(source_url=annual["source"], source_sha256=annual["sha256"])
             coverage_summary["demography"] = "2020 through 2025 (51 jurisdictions: 50 states + DC), annual residential sales, population estimates (Vintage 2025) and density"

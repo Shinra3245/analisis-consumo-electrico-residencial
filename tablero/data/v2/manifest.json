@@ -10,7 +10,8 @@
     "resstock": "AMY 2018, 10 profiles (CO, NY), 15-minute intervals (35,040 per bldg); individual patterns and stratum-level aggregate patterns",
     "climate": "2018-01-01 to 2018-01-07, 2 point locations in Colorado (Denver, Grand Junction), ERA5-Land hourly",
     "resstock_state_annual": "AMY 2018, weighted annual electricity use, 50 states and DC",
-    "demography": "2020 through 2025 (51 jurisdictions: 50 states + DC), annual residential sales, population estimates (Vintage 2025) and density"
+    "demography": "2020 through 2025 (51 jurisdictions: 50 states + DC), annual residential sales, population estimates (Vintage 2025) and density",
+    "climate_noaa_monthly": "2020-01 through 2025-12, 50 states; DC excluded; HDD/CDD unavailable for AK and HI"
   },
   "methodology_separation": {
     "resstock_modelled": "10 physical building energy simulation models (AMY 2018). Exploratory sample across 2 states (CO, NY); does not represent national totals. Timestamps converted explicitly from fixed EST to UTC and local IANA time zones by county (NOAA/NWS c_16ap26).",
@@ -462,6 +463,17 @@
         "datos/eia_residencial_mensual.csv",
         "resumen.json"
       ]
+    },
+    "gold_climate_noaa_monthly": {
+      "file": "gold_climate_noaa_monthly.json",
+      "rows": 3600,
+      "bytes": 1237569,
+      "sha256": "00a88c77630869effb7c70c2460b33dc3d40862352e2ac698e66fbb08d49d76a",
+      "primary_key": [
+        "state_code",
+        "period"
+      ],
+      "source_sha256": "d2072235468de26779fbeaf53e371db4c5bc9dae4834c97c53df69cc7372d1f5"
     }
   },
   "analytics": {

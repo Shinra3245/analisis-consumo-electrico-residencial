@@ -38,6 +38,10 @@ export const TABLES = {
       'n_hours', 'state_code', 'housing_type'],
     source: 'resstock',
   },
+  gold_climate_noaa_monthly: {
+    columns: ['state_code', 'period', 'temperature_mean_c', 'precipitation_mm', 'hdd', 'cdd', 'climate_data_status'],
+    source: 'climate',
+  },
   gold_climate: {
     columns: ['point_id', 'state_code', 'timestamp_utc', 'temperature_c', 'model'],
     source: 'climate',
