@@ -315,3 +315,8 @@ La integración de estos datos al dashboard, así como su publicación en S3, co
 - NOAA/NCEI, *Climate Division Datasets (nClimDiv)*: https://www.drought.gov/data-maps-tools/climate-division-datasets-nclimdiv
 - NOAA/NCEI, directorio de datos mensuales: https://www.ncei.noaa.gov/monitoring-content/data/us/climdiv/monthly/current/
 - NOAA, documentación `state-readme.txt`, incluida en la versión descargada.
+## Consulta en el tablero
+
+En la vista **Clima**, elegir un estado y un periodo entre enero de 2020 y diciembre de 2025. La tabla muestra temperatura media en °C, precipitación en mm, grados-día en las unidades originales de NOAA y ventas residenciales de EIA en MWh. El cruce por estado y mes encontró exactamente una observación final de EIA por cada uno de los 3,600 registros de NOAA. DC queda fuera de esta serie climática. Alaska y Hawái muestran un guion para los grados-día que faltan.
+
+El generador del paquete Gold v2 conserva los estados histórico y sujeto a revisión que declara NOAA. La consulta mensual y la muestra horaria de Open-Meteo en Colorado aparecen por separado.

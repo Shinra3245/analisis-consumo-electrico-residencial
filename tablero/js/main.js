@@ -693,9 +693,38 @@ function patternP2() {
 }
 
 /* ---------- Clima ---------- */
+function stateClimateCard() {
+  const opts = { id: 'clima-estatal', q: 'Clima y ventas de electricidad por mes', accent: 'clim' };
+  const unavailable = needTables(['gold_climate_noaa_monthly', 'gold_eia_monthly'], 'clima y ventas estatales');
+  if (unavailable) return card({ ...opts, body: unavailable });
+  if (state.st === 'ALL') return card({ ...opts, body: empty('Elige un estado', 'Selecciona un estado en Filtros para comparar sus meses.') });
+  if (state.st === 'DC') return card({ ...opts, body: empty('Sin cobertura climática para DC', 'Esta serie de NOAA cubre los 50 estados.') });
+  const rows = rowsOf('gold_climate_noaa_monthly').filter(r => r.state_code === state.st && inRange(r.period));
+  if (!rows.length) return card({ ...opts, body: empty('Sin datos para este periodo', 'Selecciona meses entre enero de 2020 y diciembre de 2025.') });
+  const displayStatus = {
+    complete_historical: 'Histórico',
+    complete_revisable: 'Sujeto a revisión',
+    partial_historical: 'Histórico · sin grados-día',
+    partial_revisable: 'Sujeto a revisión · sin grados-día',
+  };
+  return card({ ...opts,
+    body: `<p class="sub">${esc(jurisdictionName(state.st))} · ${rows.length} meses disponibles</p>` +
+      dataTable(['Mes', 'Temperatura (°C)', 'Lluvia (mm)', 'Grados-día de calefacción', 'Grados-día de refrigeración', 'Cobertura NOAA', 'Ventas EIA (MWh)'],
+        rows.map(r => {
+          const sale = eiaIdx?.get(r.state_code)?.get(r.period);
+          return [monthLabel(r.period), nf(r.temperature_mean_c, 1), nf(r.precipitation_mm, 1),
+            nf(r.hdd), nf(r.cdd), displayStatus[r.climate_data_status] || 'Consultar cobertura',
+            sale ? nf(sale.mwh, 2) + (sale.status === 'Final' ? '' : ' · provisional') : '—'];
+        })),
+    limit: 'Fuentes NOAA/NCEI y EIA. La comparación mensual aporta contexto climático.',
+    more: 'Los grados-día describen cuánto frío o calor acumuló el mes. El guion indica un dato no disponible.',
+  });
+}
+
 function viewClima() {
   const e = needTables(['gold_climate'], 'clima');
   const out = [];
+  if (store.manifest?.tables?.gold_climate_noaa_monthly) out.push(stateClimateCard());
   if (e) out.push(card({ id: 'C1', q: '¿Qué temperaturas se estimaron en Colorado?', accent: 'clim', body: e }));
   else {
     const rows = climRows();
@@ -876,7 +905,7 @@ function rules() {
   const R = { st: on, period: on, type: on, source: on, gran: on, prelim: on, profile: on };
   if (v === 'resumen') R.gran = off('El resumen combina indicadores de distintas frecuencias.');
   if (v === 'patrones') { R.source = off('Esta vista ya muestra por separado cada fuente.'); R.prelim = off('El estado de publicación se indica junto a las ventas EIA.'); if (state.gran === 'monthly') R.prelim = on; }
-  if (v === 'clima') { R.type = off('El clima no se divide por tipo de vivienda.'); R.source = off('Esta vista muestra únicamente temperaturas.'); R.gran = off('Las temperaturas están disponibles por hora.'); R.prelim = off('La fuente climática no usa datos definitivos o provisionales.'); R.profile = off('El clima no se divide por vivienda.'); }
+  if (v === 'clima') { R.type = off('El clima no se divide por tipo de vivienda.'); R.source = off('Esta vista muestra únicamente temperaturas.'); R.gran = off('NOAA se muestra por mes y Open-Meteo por hora.'); R.prelim = off('La fuente climática no usa datos definitivos o provisionales.'); R.profile = off('El clima no se divide por vivienda.'); }
   if (v === 'calidad') { R.type = off('Esta vista muestra el alcance completo de las fuentes.'); R.gran = off('Aquí se muestran todos los periodos disponibles.'); R.prelim = off('Los datos confirmados y provisionales aparecen juntos.'); R.profile = off('Esta vista no se limita a una vivienda.'); R.period = off('Aquí se muestra todo el periodo disponible.'); }
   if (v === 'patrones' && state.gran === 'monthly') R.profile = off('Elige una vivienda en la gráfica por hora.');
   // Estado: si la vista depende de ResStock/clima y el estado no existe, se explica, no se oculta

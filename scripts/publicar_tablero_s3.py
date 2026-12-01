@@ -198,7 +198,8 @@ def build_bundle(web_dir: Path, data_dir: Path) -> tuple[str, bytes, dict]:
     if missing_tables:
         raise ValueError(f"Faltan tablas contractuales v2 en el manifiesto: {sorted(missing_tables)}")
 
-    extra_tables = actual_table_keys - EXPECTED_V2_TABLES
+    expected_tables = EXPECTED_V2_TABLES | (actual_table_keys & {"gold_climate_noaa_monthly"})
+    extra_tables = actual_table_keys - expected_tables
     if extra_tables:
         raise ValueError(f"Se detectaron tablas no contempladas en el contrato v2: {sorted(extra_tables)}")
 
@@ -206,7 +207,7 @@ def build_bundle(web_dir: Path, data_dir: Path) -> tuple[str, bytes, dict]:
     tables_meta = {}
     total_rows = 0
 
-    for table_name in sorted(EXPECTED_V2_TABLES):
+    for table_name in sorted(expected_tables):
         entry = tables_dict[table_name]
 
         rel_file = entry.get("file")
