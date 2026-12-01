@@ -347,6 +347,28 @@ function viewPatrones() {
   out.push(hero);
   if (state.gran === 'monthly') {
     out.push('<div class="grid g2">' + patternP1() + patternP1b() + '</div>' + patternP3() + patternP4());
+    const scale = store.manifest?.scale10k;
+    if (scale?.estado === 'verificado' && scale.perfiles === 10000) {
+      const unavailable = needTables(['gold_resstock_scale10k_monthly'], 'muestra de 10,000 perfiles');
+      const rows = (rowsOf('gold_resstock_scale10k_monthly') || [])
+        .filter(r => (state.st === 'ALL' || r.state_code === state.st) && inRange(r.period));
+      const byMonth = new Map();
+      for (const row of rows) {
+        const month = byMonth.get(row.period) || { profiles: 0, kwh: 0 };
+        month.profiles += row.profiles;
+        month.kwh += row.mean_kwh * row.profiles;
+        byMonth.set(row.period, month);
+      }
+      out.push(card({
+        id: 'scale10k-monthly', q: 'Consumo mensual · muestra de 10,000 perfiles', accent: 'res',
+        body: unavailable || (rows.length
+          ? dataTable(['Mes', 'Perfiles', 'Promedio por vivienda (kWh)'],
+              [...byMonth].sort(([a], [b]) => a.localeCompare(b))
+                .map(([period, month]) => [monthLabel(period), month.profiles, nf(month.kwh / month.profiles, 2)]))
+          : empty('Sin datos para este periodo', 'Elige un mes de 2018.')),
+        limit: 'ResStock 2018 · promedio de viviendas simuladas de todos los tipos.',
+      }));
+    }
   } else out.push(patternP2());
   return out.join('');
 }

@@ -8,6 +8,10 @@ export const DATA_BASE = (param || 'data/v2/').replace(/\/?$/, '/');
 // Tablas que el tablero sabe leer. `columns` son obligatorias: si faltan, la tabla se rechaza
 // (no hay alias silenciosos entre nombres distintos, ver docs/especificacion-tablero.md §9).
 export const TABLES = {
+  gold_resstock_scale10k_monthly: {
+    columns: ['state_code', 'period', 'profiles', 'mean_kwh'],
+    source: 'resstock',
+  },
   gold_eia_monthly: {
     columns: ['period', 'state_code', 'data_status', 'sales_mwh'],
     source: 'eia',
