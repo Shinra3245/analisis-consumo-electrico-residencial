@@ -199,6 +199,14 @@ def build_bundle(web_dir: Path, data_dir: Path) -> tuple[str, bytes, dict]:
         raise ValueError(f"Faltan tablas contractuales v2 en el manifiesto: {sorted(missing_tables)}")
 
     expected_tables = EXPECTED_V2_TABLES | (actual_table_keys & {"gold_climate_noaa_monthly"})
+    scale_table = "gold_resstock_scale10k_monthly"
+    if scale_table in actual_table_keys:
+        scale = manifest.get("scale10k", {})
+        if (scale.get("estado"), scale.get("perfiles"), scale.get("lotes"), scale.get("silver_filas")) != (
+            "verificado", 10_000, 50, 350_400_000
+        ):
+            raise ValueError("Scale-10k requiere reconciliación completa")
+        expected_tables.add(scale_table)
     extra_tables = actual_table_keys - expected_tables
     if extra_tables:
         raise ValueError(f"Se detectaron tablas no contempladas en el contrato v2: {sorted(extra_tables)}")

@@ -108,3 +108,18 @@ Criterio para escalar: cada lote debe terminar con `resultados` = `completo`, ma
 - No guarda bucket, cuenta, ARN, URLs firmadas ni secretos en diario, marca o reportes.
 
 Atribución obligatoria: *Data includes information from the ResStock™ dataset developed by the National Renewable Energy Laboratory (NREL) with funding from the U.S. Department of Energy (DOE).* CC BY 4.0, «as is». Ver [decisión de publicación](decision-publicacion-datos.md).
+
+## Reconciliación y entrega al tablero
+
+Al concluir las 50 ventanas de 200 perfiles del manifiesto final v2, ejecutar desde una copia del repositorio que incluya `tablero/` y las dependencias de procesamiento. Usar el nombre del bucket del proyecto en la variable local `BUCKET_PROYECTO`.
+
+```bash
+python scripts/reconciliar_resstock_scale10k.py \
+  --bucket "$BUCKET_PROYECTO" --salida /tmp/resstock-scale10k-dashboard
+python scripts/publicar_tablero_s3.py \
+  --datos /tmp/resstock-scale10k-dashboard --salida-dir /tmp/resstock-scale10k-release
+```
+
+La reconciliación comprueba las marcas de los lotes, los checksums de los objetos, los 10,000 identificadores y las 350,400,000 filas registradas para Silver. Lee nuevamente el Gold mensual y verifica el estado, los 12 meses y los 35,040 intervalos de cada perfil. Con los 50 lotes completos genera un paquete separado para el tablero. La vista Patrones muestra el promedio simple por vivienda simulada y mes de 2018. En la vista nacional cada perfil aporta el mismo peso.
+
+El empaquetado local permite comprobar el resultado antes de desplegarlo. En Patrones, elegir frecuencia mensual, todo EE. UU. y el año 2018. Verificar que el resumen muestre 10,000 perfiles en cada uno de los 12 meses y que al seleccionar un estado el conteo corresponda a ese estado.
