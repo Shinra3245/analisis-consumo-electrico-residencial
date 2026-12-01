@@ -7,7 +7,7 @@ const ico = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 const VIEWS = [
   { id: 'resumen', label: 'Resumen', short: 'Resumen', icon: ico('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'), q: 'Cuánta electricidad se vende a los hogares y de dónde salen los datos.' },
   { id: 'patrones', label: 'Patrones de consumo', short: 'Patrones', icon: ico('<path d="M3 17l5-6 4 3 5-8 4 5"/><path d="M3 21h18"/>'), q: 'Cambios por mes, tipo de vivienda y hora del día.' },
-  { id: 'clima', label: 'Clima', short: 'Clima', icon: ico('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>'), q: 'Temperaturas disponibles y por qué aún no se cruzan con el consumo.' },
+  { id: 'clima', label: 'Clima', short: 'Clima', icon: ico('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>'), q: 'Compara el clima mensual con las ventas residenciales de electricidad.' },
   { id: 'anomalias', label: 'Meses atípicos', short: 'Atípicos', icon: ico('<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/>'), q: 'Meses con cambios fuera de lo habitual, para revisar.' },
   { id: 'estimaciones', label: 'Estimaciones', short: 'Estimar', icon: ico('<path d="M3 20V8M9 20V4M15 20v-9M21 20V12"/>'), q: 'Comparación del cálculo con ventas reales de meses anteriores.' },
   { id: 'calidad', label: 'Calidad de datos', short: 'Calidad', icon: ico('<path d="M9 12l2 2 4-4"/><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/>'), q: 'De dónde vienen los datos, qué periodo cubren y cómo se revisaron.' },
@@ -730,7 +730,7 @@ function stateClimateCard() {
     partial_revisable: 'Sujeto a revisión · sin grados-día',
   };
   return card({ ...opts,
-    body: `<p class="sub">${esc(jurisdictionName(state.st))} · ${rows.length} meses disponibles</p>` +
+    body: `<p class="sub">${esc(jurisdictionName(state.st))} · ${rows.length} meses disponibles · ${monthLabel(rows[0].period)} a ${monthLabel(rows.at(-1).period)}</p>` +
       dataTable(['Mes', 'Temperatura (°C)', 'Lluvia (mm)', 'Grados-día de calefacción', 'Grados-día de refrigeración', 'Cobertura NOAA', 'Ventas EIA (MWh)'],
         rows.map(r => {
           const sale = eiaIdx?.get(r.state_code)?.get(r.period);
@@ -747,6 +747,7 @@ function viewClima() {
   const e = needTables(['gold_climate'], 'clima');
   const out = [];
   if (store.manifest?.tables?.gold_climate_noaa_monthly) out.push(stateClimateCard());
+  if (state.st !== 'CO' && state.st !== 'ALL') return out.join('');
   if (e) out.push(card({ id: 'C1', q: '¿Qué temperaturas se estimaron en Colorado?', accent: 'clim', body: e }));
   else {
     const rows = climRows();
@@ -1097,7 +1098,7 @@ function renderFilters() {
   const sel = (id, opts, val, r, extra = '') => `<select id="${id}" ${r.on ? '' : 'disabled'} ${r.on ? '' : `aria-describedby="why-${id}"`} ${extra}>${opts.map(([v, l, d]) => `<option value="${esc(v)}" ${String(v) === String(val) ? 'selected' : ''} ${d ? 'disabled' : ''}>${esc(l)}</option>`).join('')}</select>`;
   const sts = [['ALL', 'Todo EE. UU. (50 estados + DC)'], ...eiaStates().map((s) => [s, `${jurisdictionName(s)}${resStates().includes(s) ? ' · perfiles individuales' : ''}`])];
   if (sts.length === 1) for (const s of ['CO', 'NY']) sts.push([s, s]);
-  const stWhy = !R.st.on ? R.st.why : ((w) => (w === 'patrones' || w === 'clima' || w === 'resumen') ? `Perfiles individuales: ${resStates().map(jurisdictionName).join(' y ') || '—'} · temperatura: Colorado.` : 'Elige un estado o todo EE. UU.')(state.view);
+  const stWhy = !R.st.on ? R.st.why : ((w) => w === 'clima' ? 'NOAA mensual: 50 estados · 2020–2025. Piloto horario: Colorado · enero de 2018.' : (w === 'patrones' || w === 'resumen') ? `Perfiles individuales: ${resStates().map(jurisdictionName).join(' y ') || '—'} · temperatura: Colorado.` : 'Elige un estado o todo EE. UU.')(state.view);
   const types = resTypes();
   const typeWhy = R.type.on ? (statusOf('gold_resstock_profile_summary') === 'ok' ? 'Solo cambia las viviendas simuladas.' : 'Esperando la tabla de viviendas simuladas.') : R.type.why;
   const ps = profiles(), cp = currentProfile();
