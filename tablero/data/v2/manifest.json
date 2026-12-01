@@ -483,6 +483,17 @@
       "primary_key": [
         "timestamp_utc"
       ]
+    },
+    "gold_resstock_daily": {
+      "file": "gold_resstock_daily.json",
+      "rows": 3645,
+      "bytes": 796155,
+      "sha256": "7b2c62d657b9838e9df9c6c269f8dc160b3354d0b171da05cc39cf8c276be79a",
+      "primary_key": [
+        "bldg_id",
+        "date"
+      ],
+      "source_calendar": "https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/"
     }
   },
   "analytics": {

@@ -130,3 +130,9 @@ for (const [tname, t] of Object.entries(manifest.tables)) {
 console.log("Validación v1 confirmada: intacta y sin modificaciones.");
 '
 ```
+
+### Patrones diarios del piloto ResStock
+
+`gold_resstock_daily.json` tiene una fila por perfil y día civil completo (`bldg_id`, `date`). Registra el estado, tipo de vivienda, consumo diario en kWh, número de intervalos, temporada y tipo de día. La publicación piloto contiene 3,645 observaciones de vivienda-día de 10 perfiles en Colorado y Nueva York. Se convierte el inicio de intervalo de EST fijo a UTC y después a la zona IANA del perfil. Los días completos pueden contener 92, 96 o 100 intervalos por el cambio de horario. Se excluyen los días parciales de los extremos.
+
+Las temporadas se agrupan por mes (dic–feb, mar–may, jun–ago y sep–nov). La comparación de festivos usa las diez fechas observadas del calendario federal de 2018, con prioridad sobre lunes–viernes y fin de semana. El tablero calcula un promedio simple por vivienda-día dentro del periodo elegido. [Calendario federal de la OPM](https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/)
