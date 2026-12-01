@@ -69,6 +69,14 @@ EXPECTED_OUTPUT_FILES_V2 = EXPECTED_OUTPUT_FILES | {
 }
 
 
+# Conjunto completo que puede contener tablero/data/v2 (incluye el Bloque 3, scripts/exportar_bloque3_tablero.py).
+KNOWN_V2_FILES = EXPECTED_OUTPUT_FILES_V2 | {
+    "gold_resstock_state_annual.json", "gold_climate_noaa_monthly.json", "gold_climate_resstock_hourly.json",
+    "gold_resstock_daily.json", "gold_eia930_hourly.json", "gold_ml_state_forecast.json",
+    "gold_ml_state_metrics.json", "gold_resstock_anomaly_metrics.json", "gold_resstock_anomaly_cases.json",
+}
+
+
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Genera datos Gold reproducibles para el tablero web (v1/v2)."
@@ -146,7 +154,9 @@ def validate_paths(input_dir: str, output_dir: str, overwrite: bool) -> Tuple[st
         if (
             manifest.get("schema_version") not in ("1.0", "2.0")
             or manifest.get("generator_script") != "scripts/generar_datos_tablero.py"
-            or actual_files not in (PREVIOUS_EXPECTED_FILES, EXPECTED_OUTPUT_FILES, EXPECTED_OUTPUT_FILES_V2, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json"}, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json", "gold_climate_noaa_monthly.json"}, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json", "gold_climate_noaa_monthly.json", "gold_climate_resstock_hourly.json"}, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json", "gold_climate_noaa_monthly.json", "gold_climate_resstock_hourly.json", "gold_resstock_daily.json"}, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json", "gold_climate_noaa_monthly.json", "gold_climate_resstock_hourly.json", "gold_resstock_daily.json"})
+            or (actual_files not in (PREVIOUS_EXPECTED_FILES, EXPECTED_OUTPUT_FILES)
+                and not (EXPECTED_OUTPUT_FILES_V2 <= actual_files <= KNOWN_V2_FILES)
+                and actual_files not in (PREVIOUS_EXPECTED_FILES, EXPECTED_OUTPUT_FILES, EXPECTED_OUTPUT_FILES_V2, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json"}, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json", "gold_climate_noaa_monthly.json"}, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json", "gold_climate_noaa_monthly.json", "gold_climate_resstock_hourly.json"}, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json", "gold_climate_noaa_monthly.json", "gold_climate_resstock_hourly.json", "gold_resstock_daily.json"}, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json", "gold_climate_noaa_monthly.json", "gold_climate_resstock_hourly.json", "gold_resstock_daily.json"}))
         ):
             raise ValueError(
                 "--overwrite solo reemplaza una exportación Gold reconocida sin archivos adicionales; "
@@ -1465,6 +1475,18 @@ def main() -> int:
             )
             tables_meta.update(copied_analytics_meta)
 
+        # En v2, tablas del Bloque 3 (modelo ML estatal y anomalias ResStock), mismas que exporta
+        # scripts/exportar_bloque3_tablero.py, para que una regeneracion completa no las pierda.
+        block3_summary = None
+        if is_v2:
+            import exportar_bloque3_tablero as bloque3
+            block3_files, block3_meta = bloque3.construir()
+            for filename, content in block3_files.items():
+                with open(os.path.join(staging_dir, filename), "wb") as f_out:
+                    f_out.write(content)
+            tables_meta.update(block3_meta)
+            block3_summary = bloque3.resumen_bloque3()
+
         # 6. Construcción y escritura de manifest.json
         combined_qc_rules = list(qc_dict.get("rules", [])) + demo_qc_rules if is_v2 else qc_dict.get("rules", [])
         total_rules = qc_dict["total_rules"] + (len(demo_qc_rules) if is_v2 else 0)
@@ -1578,6 +1600,11 @@ def main() -> int:
             manifest_data["analytics"] = analytics_section
         if analytics_status:
             manifest_data["analytics_status"] = analytics_status
+        if block3_summary:
+            manifest_data["block3_analytics"] = block3_summary
+            manifest_data["coverage_summary"]["block3_ml_anomalies"] = (
+                "EIA state ML backtest: validation 2024 and test 2025, 51 jurisdictions; "
+                "ResStock anomaly evaluation: 10 profiles (NY calibration, CO evaluation), AMY 2018, hourly")
 
         manifest_path = os.path.join(staging_dir, "manifest.json")
         with open(manifest_path, "w", encoding="utf-8") as f:

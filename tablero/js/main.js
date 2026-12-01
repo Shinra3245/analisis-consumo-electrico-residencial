@@ -148,6 +148,8 @@ const DATA_LABELS = {
   gold_demography_state_year: 'Población y ventas por habitante', gold_anomaly_candidates: 'Cambios que conviene revisar',
   gold_anomaly_synthetic_eval: 'Prueba del detector', gold_forecast_metrics: 'Evaluación de estimaciones',
   gold_forecast_series: 'Ventas observadas y estimadas',
+  gold_ml_state_forecast: 'Estimaciones del modelo ML por estado', gold_ml_state_metrics: 'Errores del modelo ML por estado',
+  gold_resstock_anomaly_metrics: 'Prueba del detector en viviendas simuladas', gold_resstock_anomaly_cases: 'Casos del detector en viviendas simuladas',
 };
 const pendingTables = (names) => `<ul class="friendly-list">${names.map((n) => `<li>${esc(DATA_LABELS[n] || 'Información de esta sección')}: ${statusLabel(n)}</li>`).join('')}</ul>`;
 function statusLabel(n) {
@@ -903,7 +905,8 @@ function viewAnomalias() {
     + `<div class="grid g3">${card({ id: 'A1', q: 'Cambios inusuales en datos definitivos', accent: 'eia', body: `<div class="big">${nf(counts.candidatos_entrenamiento + counts.candidatos_prueba)}<span class="unit">meses por revisar</span></div><p class="sub">Ventas definitivas de 2018–2025 en 51 estados y DC.</p>`, chips: '<span class="chip eia"><i></i><b>Fuente: EIA-861M</b></span>', limit: 'Cada alerta requiere contexto antes de interpretarse.' })}
     ${card({ id: 'A2', q: 'Cambios en meses preliminares', accent: 'eia', body: `<div class="big">${nf(counts.candidatos_preliminares_2026)}<span class="unit">por revisar</span></div><p class="sub">Enero–agosto de 2026</p>`, chips: preChip('EIA puede corregir estos datos'), limit: 'Se separan de los datos definitivos.' })}
     ${card({ id: 'A3', q: '¿Cómo respondió ante cambios de prueba?', accent: 'syn', body: testSummary + metrics, chips: '<span class="chip syn"><i></i><b>Prueba con cambios añadidos</b></span>', limit: 'La prueba usa cambios artificiales; no confirma eventos reales.', more: '“Encontrados” es el porcentaje de cambios añadidos que el sistema detectó. “Avisos justificados” indica cuántas alertas correspondieron a esos cambios.' })}</div>`
-    + card({ id: 'A4', q: `Meses que conviene revisar (${rows.length})`, accent: 'eia', body: table, chips: chip('eia', ['comparación con el mismo mes del año anterior', `${state.from}…${state.to}`]), limit: 'Un cambio inusual es una señal para investigar, no una explicación de su causa.', more: 'El método compara cada mes con el mismo mes de otros años para identificar variaciones alejadas de su comportamiento habitual.' });
+    + card({ id: 'A4', q: `Meses que conviene revisar (${rows.length})`, accent: 'eia', body: table, chips: chip('eia', ['comparación con el mismo mes del año anterior', `${state.from}…${state.to}`]), limit: 'Un cambio inusual es una señal para investigar, no una explicación de su causa.', more: 'El método compara cada mes con el mismo mes de otros años para identificar variaciones alejadas de su comportamiento habitual.' })
+    + resstockAnomalySection();
 }
 
 /* ---------- Estimaciones: backtest temporal, no proyección futura ---------- */
@@ -946,7 +949,91 @@ function viewEstimaciones() {
     + `<div class="grid g3">${card({ id: 'E1', q: 'Error típico de las estimaciones', accent: 'eia', body: `<div class="big">${nf(modelMetric, 2)}<span class="unit">%</span></div><p class="sub">${state.st === 'ALL' ? 'Valor típico entre estados' : jurisdictionName(state.st)}</p>`, chips: chip('eia', ['revisión 2024–2025']), limit: 'Un porcentaje menor significa que la estimación se acercó más a las ventas observadas.', more: 'Compara cada estimación con el dato real del mismo mes. No es una probabilidad de acierto.' })}
     ${card({ id: 'E2', q: 'Comparación con el año anterior', accent: 'none', body: `<div class="big">${nf(naiveMetric, 2)}<span class="unit">%</span></div><p class="sub">El modelo tuvo menor error en ${nf(nWins)} de ${nf(byState.length)} estados.</p>`, chips: chip('eia', ['referencia: mismo mes del año previo']), limit: 'La referencia supone que se repetirá el patrón del año anterior.' })}
     ${card({ id: 'E3', q: 'Periodo revisado', accent: 'none', body: `<div class="big">24<span class="unit">meses</span></div><p class="sub">${stateLabel} · ene 2024–dic 2025</p>`, chips: chip('eia', ['ventas definitivas']), limit: 'El resultado describe este periodo; puede variar en otros años.' })}</div>`
-    + card({ id: 'E4', q: `Ventas observadas y estimadas · ${stateLabel}`, accent: 'eia', body: chart + lineTable, chips: chip('eia', ['MWh', 'comparación mensual']), limit: 'No representa un pronóstico de 2026 o años futuros.', more: 'El modelo aprende de los años 2018–2023 y se compara con los datos reales de 2024–2025.' });
+    + card({ id: 'E4', q: `Ventas observadas y estimadas · ${stateLabel}`, accent: 'eia', body: chart + lineTable, chips: chip('eia', ['MWh', 'comparación mensual']), limit: 'No representa un pronóstico de 2026 o años futuros.', more: 'El modelo aprende de los años 2018–2023 y se compara con los datos reales de 2024–2025.' })
+    + mlStateSection();
+}
+
+/* ---------- Bloque 3: modelo ML estatal (backtest con origen móvil) ---------- */
+const ML_MODELS = [
+  { key: 'naive', name: 'Repetición del año anterior', color: 'var(--ink-2)', dash: '6 4' },
+  { key: 'loglin', name: 'Tendencia con estacionalidad', color: 'var(--ink-2)', dash: '2 3' },
+  { key: 'ml_primary', name: 'Modelo ML (principal)', color: 'var(--res)' },
+  { key: 'ml_climate', name: 'Modelo ML con clima (exploratorio)', color: 'var(--clim)', dash: '8 3' },
+];
+const medianOf = (a) => { const s = a.filter((v) => v != null).sort((x, y) => x - y); return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : null; };
+function mlStateSection() {
+  const err = needTables(['gold_ml_state_forecast', 'gold_ml_state_metrics'], 'modelo ML estatal');
+  if (err) return card({ id: 'E5', q: 'Modelo ML del proyecto', body: err });
+  const metrics = rowsOf('gold_ml_state_metrics');
+  const all = rowsOf('gold_ml_state_forecast');
+  const st = state.st;
+  const stateLabel = st === 'ALL' ? '51 estados y DC' : jurisdictionName(st);
+  const test = metrics.filter((r) => r.partition === 'test' && (st === 'ALL' || r.state_code === st));
+  const val = metrics.filter((r) => r.partition === 'validation' && (st === 'ALL' || r.state_code === st));
+  const testRows = all.filter((x) => x.partition === 'test' && (st === 'ALL' || x.state_code === st));
+  // sMAPE agregado sobre todas las filas de la prueba (mismo cálculo que el resumen del modelo)
+  const pooled = (key) => (testRows.length
+    ? 100 * testRows.reduce((s, x) => s + 2 * Math.abs(x[`${key}_mwh`] - x.actual_mwh) / (Math.abs(x[`${key}_mwh`]) + Math.abs(x.actual_mwh)), 0) / testRows.length
+    : null);
+  const rowsTbl = (rows, label) => ML_MODELS.map((m) => [label, m.name, medianOf(rows.map((r) => r[`${m.key}_smape_pct`]))]);
+  const tbl = dataTable(['Periodo', 'Método', st === 'ALL' ? 'Error típico entre estados (sMAPE, %)' : 'Error (sMAPE, %)'],
+    [...rowsTbl(val, 'Validación 2024'), ...rowsTbl(test, 'Prueba 2025')].map(([p, n, v]) => [p, n, v == null ? '—' : nf(v, 2)]));
+  const prim = medianOf(test.map((r) => r.ml_primary_smape_pct));
+  const bestBase = Math.min(medianOf(test.map((r) => r.naive_smape_pct)) ?? Infinity, medianOf(test.map((r) => r.loglin_smape_pct)) ?? Infinity);
+  const wins = test.filter((r) => r.ml_primary_smape_pct < Math.min(r.naive_smape_pct, r.loglin_smape_pct)).length;
+  const picked = all.filter((r) => st === 'ALL' || r.state_code === st);
+  const periods = [...new Set(picked.map((r) => r.period))].sort();
+  const series = [{ key: 'actual', name: 'Ventas registradas', color: 'var(--eia)' }, ...ML_MODELS.filter((m) => m.key !== 'loglin')].map((m) => ({
+    name: m.name, color: m.color, dash: m.dash, markers: false,
+    points: periods.map((p, i) => {
+      const rr = picked.filter((r) => r.period === p);
+      const y = rr.length ? rr.reduce((s, r) => s + r[`${m.key}_mwh`], 0) : null;
+      return { x: i, y, tip: `${monthLabel(p)} · ${m.name}: ${nf(y)} MWh` };
+    }),
+  }));
+  const chart = slot((w) => lineChart({
+    width: w, height: w < 480 ? 280 : 330, series,
+    xTicks: periods.map((p, i) => ({ p, i })).filter(({ i }) => i % (w < 480 ? 12 : w < 760 ? 6 : 3) === 0).map(({ p, i }) => ({ x: i, label: monthLabel(p) })),
+    xDomain: [0, periods.length - 1], yLabel: 'Ventas de electricidad (MWh)', xLabel: 'Mes evaluado', zeroBase: false, yFmt: (v) => cmp(v),
+    aria: 'Ventas registradas frente a la repetición del año anterior y los modelos ML, 2024 y 2025.',
+  }));
+  const climMed = medianOf(test.map((r) => r.ml_climate_smape_pct));
+  return `<div class="banner warn" role="note"><strong>Modelo ML del proyecto: sin mejora demostrada.</strong> En 2025 su error es parecido al de los métodos simples, pero no les gana a ambos en el total; por eso no se presenta como mejor.</div>`
+    + `<div class="grid g3">${card({ id: 'E5', q: 'Error del modelo ML en 2025', accent: 'res', body: `<div class="big">${prim == null ? '—' : nf(prim, 2)}<span class="unit">%</span></div><p class="sub">${stateLabel} · mejor método simple: ${Number.isFinite(bestBase) ? nf(bestBase, 2) : '—'}%</p>`, chips: chip('eia', ['prueba 2025, evaluada una vez']), limit: 'Un porcentaje menor significa estimaciones más cercanas a las ventas reales.', more: 'Random Forest con ancla estacional. Para estimar cada año usa solo datos hasta diciembre del año anterior.' })}
+    ${card({ id: 'E6', q: '¿Gana a los dos métodos simples?', accent: 'none', body: `<div class="big">${nf(wins)}<span class="unit">de ${nf(test.length)}</span></div><p class="sub">${st === 'ALL' ? 'estados donde el modelo tuvo menor error que ambos' : (wins ? 'Sí, en este estado' : 'No, en este estado')}</p>`, chips: chip('eia', ['comparación en los mismos meses']), limit: `Error total 2025: modelo ${nf(pooled('ml_primary'), 2)}% · repetición del año anterior ${nf(pooled('naive'), 2)}%.`, more: 'El criterio del proyecto exige superar a ambos métodos simples. En el total de 2025 no se cumple.' })}
+    ${card({ id: 'E7', q: 'Con datos de clima', accent: 'none', body: `<div class="big">${climMed == null ? '—' : nf(climMed, 2)}<span class="unit">%</span></div><p class="sub">Variante exploratoria · ${stateLabel}</p>`, chips: '<span class="chip clim"><i></i><b>NOAA nClimDiv</b> · normales y anomalía del año previo</span>', limit: 'Es una segunda mirada a 2025: no sustituye al modelo principal.', more: 'Usa las normales climáticas del periodo de entrenamiento y cómo se desvió el clima del mismo mes del año anterior; nunca el clima del mes estimado.' })}</div>`
+    + card({ id: 'E8', q: `Modelo ML frente a ventas registradas · ${stateLabel}`, accent: 'res', body: chart + tbl, chips: chip('eia', ['MWh', 'validación 2024 y prueba 2025']), limit: 'Evaluación de meses pasados; no es un pronóstico de 2026.', more: 'Detalle y reglas de evaluación en docs/modelo-ml-y-anomalias.md.' });
+}
+
+/* ---------- Bloque 3: anomalías en viviendas simuladas (evaluación sintética) ---------- */
+const AN_CAT = { aumento: 'Aumento', caida: 'Caída', faltante: 'Hora faltante', 'aumento+caida': 'Aumento y caída' };
+const AN_MAG = { low: 'leve', mid: 'media', high: 'fuerte', all: 'todas' };
+const AN_MAG_DESC = { aumento: { low: '×1.5', mid: '×2', high: '×3' }, caida: { low: '×0.5', mid: '×0.2', high: '×0.05' } };
+function resstockAnomalySection() {
+  const err = needTables(['gold_resstock_anomaly_metrics', 'gold_resstock_anomaly_cases'], 'anomalías en viviendas simuladas');
+  if (err) return card({ id: 'A5', q: 'Anomalías en viviendas simuladas', body: err });
+  const m = rowsOf('gold_resstock_anomaly_metrics');
+  const pct = (v) => (v == null ? '—' : `${nf(v * 100, 0)}%`);
+  const get = (set, c, mag = 'all') => m.find((r) => r.eval_set === set && r.category === c && r.magnitude === mag);
+  const main = ['aumento', 'caida', 'faltante'].map((c) => {
+    const cal = get('calibration', c);
+    const ev = get('evaluation', c);
+    return [AN_CAT[c], `${ev.n_detected} de ${ev.n_events}`, pct(ev.recall), pct(ev.precision), `${pct(cal.recall)} / ${pct(cal.precision)}`];
+  });
+  const tbl = dataTable(['Tipo de evento', 'Detectados en Colorado', 'Encontrados', 'Avisos justificados', 'Ajuste en Nueva York (encontrados / justificados)'], main);
+  const mag = dataTable(['Tipo', 'Intensidad', 'Encontrados en Colorado'],
+    m.filter((r) => r.eval_set === 'evaluation' && ['aumento', 'caida'].includes(r.category) && r.magnitude !== 'all')
+      .map((r) => [AN_CAT[r.category], `${AN_MAG[r.magnitude]} (${AN_MAG_DESC[r.category][r.magnitude]})`, pct(r.recall)]));
+  const cases = rowsOf('gold_resstock_anomaly_cases').filter((r) => !r.is_synthetic && (!['CO', 'NY'].includes(state.st) || r.state_code === state.st));
+  const casesTbl = dataTable(['Vivienda simulada', 'Tipo', 'Inicio (EST)', 'Horas', 'Consumo (kWh)', 'Patrón habitual (kWh)'],
+    cases.map((r) => [`${housingTypeName(r.housing_type)} · ${jurisdictionName(r.state_code)}`, AN_CAT[r.category], r.start_est.replace('T', ' '), r.n_hours, r.observed_kwh, r.baseline_kwh]), 40);
+  const up = get('evaluation', 'aumento');
+  return `<div class="banner syn" role="note"><strong>Detector en viviendas simuladas (ResStock).</strong> Se probó añadiendo eventos artificiales: se ajustó con 5 viviendas de Nueva York y se evaluó una sola vez con 5 de Colorado.</div>`
+    + `<div class="grid g3">${card({ id: 'A5', q: 'Horas sin datos', accent: 'syn', body: `<div class="big">${pct(get('evaluation', 'faltante').recall)}<span class="unit">encontradas</span></div><p class="sub">sin avisos de más</p>`, chips: chip('res', ['eventos artificiales']), limit: 'Los datos reales del piloto no tienen horas faltantes.' })}
+    ${card({ id: 'A6', q: 'Caídas de consumo', accent: 'syn', body: `<div class="big">${pct(get('evaluation', 'caida').recall)}<span class="unit">encontradas</span></div><p class="sub">Bien las caídas fuertes; casi nunca las leves (×0.5)</p>`, chips: chip('res', ['Colorado']), limit: 'Cerca de la mitad de los avisos de caída corresponden a un evento añadido.' })}
+    ${card({ id: 'A7', q: 'Aumentos de consumo', accent: 'syn', body: `<div class="big">${up.n_detected}<span class="unit">de ${up.n_events}</span></div><p class="sub">aumentos encontrados: el detector no funciona para este tipo</p>`, chips: chip('res', ['resultado negativo']), limit: 'El consumo de estas viviendas varía por sí solo tanto como los aumentos añadidos (hasta ×3).' })}</div>`
+    + card({ id: 'A8', q: 'Resultados de la prueba del detector', accent: 'syn', body: `<h3>Por tipo de evento</h3>${tbl}<h3>Por intensidad (Colorado)</h3>${mag}`, chips: chip('res', ['10 viviendas', '2018', 'por hora']), limit: 'Cifras de una prueba con eventos artificiales en 10 viviendas; no se extrapolan a otros estados ni años.', more: '“Encontrados” es la parte de los eventos añadidos que el detector señaló. “Avisos justificados” es la parte de sus avisos que correspondió a un evento añadido.' })
+    + card({ id: 'A9', q: `Avisos sobre los datos originales (${cases.length})`, accent: 'res', body: casesTbl, chips: chip('res', ['sin etiqueta']), limit: 'Son avisos para revisar, no fallas: los datos vienen de una simulación física.', more: 'Se muestran los avisos de Colorado o de Nueva York según el estado elegido; con otro estado se muestran ambos.' });
 }
 
 /* ---------- Flujo / Calidad ---------- */

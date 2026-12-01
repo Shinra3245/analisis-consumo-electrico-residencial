@@ -80,6 +80,22 @@ export const TABLES = {
     columns: ['state_code', 'naive_mae_mwh', 'naive_rmse_mwh', 'naive_smape_pct', 'model_mae_mwh', 'model_rmse_mwh', 'model_smape_pct', 'model_smape_improvement_pct'],
     source: 'eia',
   },
+  gold_ml_state_forecast: {
+    columns: ['state_code', 'period', 'partition', 'actual_mwh', 'naive_mwh', 'loglin_mwh', 'ml_primary_mwh', 'ml_climate_mwh'],
+    source: 'eia',
+  },
+  gold_ml_state_metrics: {
+    columns: ['partition', 'state_code', 'naive_smape_pct', 'loglin_smape_pct', 'ml_primary_smape_pct', 'ml_climate_smape_pct'],
+    source: 'eia',
+  },
+  gold_resstock_anomaly_metrics: {
+    columns: ['eval_set', 'category', 'magnitude', 'n_events', 'n_detected', 'recall', 'n_alerts', 'precision', 'f1'],
+    source: 'resstock',
+  },
+  gold_resstock_anomaly_cases: {
+    columns: ['case_id', 'kind', 'bldg_id', 'state_code', 'housing_type', 'category', 'start_est', 'end_est', 'n_hours', 'observed_kwh', 'baseline_kwh', 'is_synthetic'],
+    source: 'resstock',
+  },
   gold_forecast_series: {
     columns: ['state_code', 'period', 'actual_mwh', 'naive_mwh', 'model_mwh', 'partition'],
     source: 'eia',

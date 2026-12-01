@@ -11,7 +11,8 @@
     "climate": "2018-01-01 to 2018-01-07, 2 point locations in Colorado (Denver, Grand Junction), ERA5-Land hourly",
     "resstock_state_annual": "AMY 2018, weighted annual electricity use, 50 states and DC",
     "demography": "2020 through 2025 (51 jurisdictions: 50 states + DC), annual residential sales, population estimates (Vintage 2025) and density",
-    "climate_noaa_monthly": "2020-01 through 2025-12, 50 states; DC excluded; HDD/CDD unavailable for AK and HI"
+    "climate_noaa_monthly": "2020-01 through 2025-12, 50 states; DC excluded; HDD/CDD unavailable for AK and HI",
+    "block3_ml_anomalies": "EIA state ML backtest: validation 2024 and test 2025, 51 jurisdictions; ResStock anomaly evaluation: 10 profiles (NY calibration, CO evaluation), AMY 2018, hourly"
   },
   "methodology_separation": {
     "resstock_modelled": "10 physical building energy simulation models (AMY 2018). Exploratory sample across 2 states (CO, NY); does not represent national totals. Timestamps converted explicitly from fixed EST to UTC and local IANA time zones by county (NOAA/NWS c_16ap26).",
@@ -505,6 +506,71 @@
         "timestamp_end_utc"
       ],
       "source_url": "https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/EIA930_BALANCE_2025_Jan_Jun.csv"
+    },
+    "gold_ml_state_forecast": {
+      "file": "gold_ml_state_forecast.json",
+      "rows": 1224,
+      "bytes": 299516,
+      "sha256": "5921133d4d2216582084ae79d351b1d89461d211b24b46226eaa1a6047a138ea",
+      "primary_key": [
+        "partition",
+        "state_code",
+        "period"
+      ],
+      "source_files": [
+        "datos/analitica_v2/ml_predicciones_estatales_r2.csv"
+      ],
+      "source_sha256": {
+        "ml_predicciones_estatales_r2.csv": "449f58a1127c692b6614be50129f5a0f246c30069dd8249525e22d70d8ca4483"
+      }
+    },
+    "gold_ml_state_metrics": {
+      "file": "gold_ml_state_metrics.json",
+      "rows": 102,
+      "bytes": 36082,
+      "sha256": "7a86a1bde43e7c40f551f37b56cfb73d013956530cc9f6b5c1c8a72d0a2a4821",
+      "primary_key": [
+        "partition",
+        "state_code"
+      ],
+      "source_files": [
+        "datos/analitica_v2/ml_metricas_por_estado_r2.csv"
+      ],
+      "source_sha256": {
+        "ml_metricas_por_estado_r2.csv": "8301c65f00ad4c13a05bbe68c21b59cd388c3a03acb0d41758019a570fb528a8"
+      }
+    },
+    "gold_resstock_anomaly_metrics": {
+      "file": "gold_resstock_anomaly_metrics.json",
+      "rows": 26,
+      "bytes": 7102,
+      "sha256": "f554fabdc46f688038d2905a6ed8674a2ced1f39396f6d2b71428c1e79439748",
+      "primary_key": [
+        "eval_set",
+        "category",
+        "magnitude"
+      ],
+      "source_files": [
+        "datos/analitica_v2/anomalias_resstock_metricas_v1.csv"
+      ],
+      "source_sha256": {
+        "anomalias_resstock_metricas_v1.csv": "4a0eaddb9855ddb85f0daad2ef9b4d5b36fb4d4eb7baa4a8e4f7e59d8ec1a171"
+      }
+    },
+    "gold_resstock_anomaly_cases": {
+      "file": "gold_resstock_anomaly_cases.json",
+      "rows": 483,
+      "bytes": 240194,
+      "sha256": "673e8e1812b1627d5aa7ca42ffb75bc40c5604d18c2c2ee1d65bdd07133ff781",
+      "primary_key": [
+        "case_id"
+      ],
+      "source_files": [
+        "datos/analitica_v2/anomalias_resstock_casos_v1.csv"
+      ],
+      "source_sha256": {
+        "anomalias_resstock_casos_v1.csv": "7ebdf0306472cfd389b2f37a835f5d286eef210c75c49d1fad5c1d101e9f87bc"
+      }
     }
   },
   "analytics": {
@@ -536,5 +602,67 @@
       "state_count": 51
     }
   },
-  "analytics_status": "VALID_WITH_WARNINGS"
+  "analytics_status": "VALID_WITH_WARNINGS",
+  "block3_analytics": {
+    "protocol": "docs/modelo-ml-y-anomalias.md",
+    "state_forecast": {
+      "task": "Monthly EIA-861M residential sales per state; rolling yearly origin (Dec of Y-1), horizon 1-12 months",
+      "validation_year": 2024,
+      "test_year": 2025,
+      "primary_model": "ml_ancla (RandomForest with seasonal anchor)",
+      "climate_variant": "ml_ancla_clima: training-period climate normals and t-12 climate anomaly; its 2025 test is exploratory because 2025 had already been observed",
+      "conclusion": "No demonstrated improvement: the ML must beat BOTH baselines; on pooled 2025 sMAPE Seasonal Naive (5.34) beats ml_ancla (5.47) and ml_ancla_clima (5.40).",
+      "hyperparameters": {
+        "ml_calendario_lags": {
+          "min_samples_leaf": 20,
+          "max_features": 0.6
+        },
+        "ml_demografia": {
+          "min_samples_leaf": 20,
+          "max_features": 0.6
+        },
+        "ml_ancla": {
+          "min_samples_leaf": 20,
+          "max_features": 0.2
+        },
+        "ml_ancla_demografia": {
+          "min_samples_leaf": 20,
+          "max_features": 0.2
+        },
+        "ml_ancla_clima": {
+          "min_samples_leaf": 20,
+          "max_features": 0.2
+        }
+      },
+      "backtest_not_projection": true
+    },
+    "resstock_anomalies": {
+      "profiles": {
+        "calibration": [
+          45000,
+          60178,
+          310076,
+          424561,
+          528848
+        ],
+        "evaluation": [
+          50886,
+          259599,
+          318605,
+          322730,
+          464397
+        ]
+      },
+      "calibration_state": "NY",
+      "evaluation_state": "CO",
+      "parameters": {
+        "z_up": 8.0,
+        "ratio_down": 0.3,
+        "min_run_hours": 3
+      },
+      "method": "mediana/MAD movil (+/-14 dias) por perfil, tipo de dia y hora local; z en logaritmo",
+      "conclusion": "Missing hours fully detected; strong drops moderately detected; multiplicative increases up to x3 not detectable with this baseline (negative result).",
+      "unlabeled_alerts_are_not_faults": true
+    }
+  }
 }
