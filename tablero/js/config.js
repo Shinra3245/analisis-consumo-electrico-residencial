@@ -88,6 +88,10 @@ export const TABLES = {
     columns: ['partition', 'state_code', 'naive_smape_pct', 'loglin_smape_pct', 'ml_primary_smape_pct', 'ml_climate_smape_pct'],
     source: 'eia',
   },
+  gold_ml_co_projection_2027: {
+    columns: ['period', 'state_code', 'row_type', 'value_mwh', 'value_status', 'depends_on_estimated_2026', 'dependency_scope', 'seasonal_anchor_mwh', 'sensitivity_mwh'],
+    source: 'eia',
+  },
   gold_resstock_anomaly_metrics: {
     columns: ['eval_set', 'category', 'magnitude', 'n_events', 'n_detected', 'recall', 'n_alerts', 'precision', 'f1'],
     source: 'resstock',
