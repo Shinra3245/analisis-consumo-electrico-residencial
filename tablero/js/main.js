@@ -1065,9 +1065,11 @@ function gridDemandCard() {
     tip: `${dateTimeLabel(r.timestamp_end_utc)} UTC · ${nf(r.demand_mw)} MW` }));
   return card({ ...opts,
     body: '<p class="sub">2–8 ene 2025 · 168 horas · fin de hora en UTC.</p>' +
-      slot(width => lineChart({ width, height: 235, aria: 'Demanda horaria total reportada por PJM en MW',
+      slot(width => lineChart({ width, height: 250, aria: 'Demanda horaria total reportada por PJM en MW',
+        xLabel: 'Fecha y hora (UTC)', yLabel: 'Demanda eléctrica (MW)',
+        padding: { l: 96, r: 20, t: 16, b: 46 },
         xTicks: rows.flatMap((r, x) => x % (width < 500 ? 48 : 24) === 0
-          ? [{ x, label: r.timestamp_end_utc.slice(5, 10) }] : []),
+          ? [{ x, label: `${Number(r.timestamp_end_utc.slice(8, 10))} ene` }] : []),
         series: [{ name: 'Demanda de la red (MW)', color: '#2453c7', points }] })) +
       dataTable(['Fin de hora (UTC)', 'Demanda total (MW)'],
         rows.map(r => [dateTimeLabel(r.timestamp_end_utc), nf(r.demand_mw)]), rows.length),
