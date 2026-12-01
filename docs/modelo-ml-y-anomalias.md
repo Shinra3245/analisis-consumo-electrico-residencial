@@ -1,7 +1,7 @@
 # Modelo ML estatal y anomalías ResStock (Bloque 3)
 
 **Responsable:** Diego Emilio Ortiz Vilchez · **Rama:** `feat/diego-ml-anomalias`
-**Estado:** Parte A (ML) con protocolo fijado; Parte B (anomalías ResStock) pendiente.
+**Estado:** Parte A (ML) completada (sección 3). Parte B (anomalías ResStock) con protocolo fijado (sección 4.1) y pendiente de ejecución.
 
 ## 1. Parte A — Protocolo de evaluación (fijado antes de observar métricas de 2025)
 
@@ -81,7 +81,14 @@ La sección 1.5 exige que el ML supere a **ambas** baselines en las mismas filas
 python scripts/modelo_ml_consumo_estatal.py                 # validación 2024
 python scripts/modelo_ml_consumo_estatal.py --evaluar-test  # añade prueba 2025
 ```
-Salidas en `datos/analitica_v2/`: `ml_predicciones_estatales_r1.csv`, `ml_metricas_por_estado_r1.csv`, `ml_resumen_r1.json` (la ronda 0 produjo los equivalentes `_v1`). Dependencias: pandas, numpy, scikit-learn.
+Parte B:
+```bash
+python scripts/detectar_anomalias_resstock.py             # calibración en NY y candidatos observados
+python scripts/detectar_anomalias_resstock.py --evaluar  # añade la evaluación en CO
+```
+Dependencias de la Parte B: pandas y numpy.
+
+Salidas de la Parte A en `datos/analitica_v2/`: `ml_predicciones_estatales_r1.csv`, `ml_metricas_por_estado_r1.csv`, `ml_resumen_r1.json` (la ronda 0 produjo los equivalentes `_v1`). Dependencias: pandas, numpy, scikit-learn.
 
 ## 3. Resultados de la Parte A
 
@@ -141,4 +148,68 @@ El RF con ancla estacional es el modelo con menor sMAPE mediano por estado en 20
 - No se estimaron intervalos de predicción por mes.
 
 ## 4. Parte B — Anomalías en perfiles ResStock
-_(pendiente)_
+
+### 4.1 Protocolo (fijado antes de ejecutar la evaluación)
+
+Se versiona antes de ejecutar `--evaluar`. Los cambios posteriores se anotan en 4.1.9 con fecha y motivo.
+
+**4.1.1 Entrada.** `datos/resstock_perfiles_piloto.parquet` (10 perfiles × 35 040 intervalos de 15 minutos, sin nulos, duplicados, saltos ni ceros) y el estado y tipo de vivienda de `datos/releases/resstock-seleccion-final-v2/resstock_seleccion_propuesta.csv`. Son 5 perfiles de Colorado y 5 de Nueva York. Los SHA-256 de ambas entradas se registran en el resumen JSON. No se modifica ni se versiona ningún dato fuente.
+
+**4.1.2 Decisiones temporales** (según `contrato-dashboard-datos.md`, líneas 19–20, y `contrato-gold-propuesta.md`, líneas 15 y 22):
+- `timestamp_fin_local` es el **fin** del intervalo en EST fijo (UTC−5), pese a su nombre. El inicio es el fin menos 15 minutos.
+- Conversión: EST fijo → UTC → zona IANA del estado (`America/Denver` para CO, `America/New_York` para NY). Ambos estados están completos en una sola zona, por lo que no se usa el crosswalk por condado; el script se detiene ante cualquier otro estado.
+- Hora local, tipo de día (lunes–viernes / fin de semana) y estación (DEF, MAM, JJA, SON) se derivan del **inicio** del intervalo en hora local.
+- Agregación horaria: suma de 4 cuartos de hora por hora UTC. Con los desfases enteros de ambas zonas, la hora UTC coincide con la hora local. Una hora con menos de 4 cuartos se trata como faltante. En los datos reales las 8 760 horas de cada perfil están completas.
+- **Faltantes** se definen sobre la rejilla UTC. Los cambios de horario (11 de marzo y 4 de noviembre de 2018: 23 y 25 horas locales) no generan faltantes.
+- Bordes de Colorado: el año EST fijo abarca el 31 de diciembre de 2017 (8 intervalos) y el 31 de diciembre de 2018 (88 intervalos) en hora local. Se asignan por su mes local (estación DEF) y no se descartan.
+- No se modelan días festivos: se comportan como fin de semana y pueden generar candidatos.
+
+**4.1.3 Granularidad.** Horaria, siguiendo el contrato (§2.9: `min_run_hours`, `n_hours`, `n_obs` de 60 minutos). El plan del equipo sugería cuarto de hora «por ejemplo»; prevalece el contrato compartido.
+
+**4.1.4 Patrón esperado.** Por perfil × estación × tipo de día × hora local: mediana y MAD escalado (×1,4826) del consumo horario. La escala es el máximo entre el MAD escalado, el 5 % de la mediana y 0,01 kWh. El patrón se ajusta sobre la propia serie analizada (detección retrospectiva, no pronóstico); en la evaluación sintética se ajusta sobre la copia con las inyecciones, de modo que el detector no ve datos limpios que el analista real no tendría.
+
+**4.1.5 Reglas de detección.**
+- `aumento`: puntuación robusta `z = (x − mediana) / escala ≥ z_up`.
+- `caida`: razón `x / mediana ≤ ratio_down`.
+- `faltante`: hora ausente en la rejilla UTC.
+- Una **alerta** es una racha de al menos `min_run_hours` horas consecutivas del mismo tipo. Cada alerta es un caso, con `trigger_metric` y `trigger_value` (z máximo, razón mínima u horas faltantes).
+
+**4.1.6 Inyección sintética.** En una copia en memoria; los datos originales no se alteran. Semilla 42, con un generador independiente por perfil (`[42, bldg_id]`). Por perfil, 36 eventos: 4 por cada combinación de categoría (`aumento`, `caida`) y magnitud, y 12 `faltante`.
+
+| Categoría | low | mid | high |
+|---|---|---|---|
+| `aumento` | ×1,5 | ×2 | ×3 |
+| `caida` | ×0,5 | ×0,2 | ×0,05 |
+
+Duración de cada evento: 1, 2, 3, 6 o 12 horas (sorteada). Los eventos `faltante` eliminan las horas y no tienen magnitud (`all`). Separación mínima de 12 horas entre eventos y de 48 horas respecto de los bordes. Cada conjunto de 5 perfiles tiene 180 eventos (60 por categoría).
+
+**4.1.7 Calibración y evaluación** (según el contrato, `calibration` = NY y `evaluation` = CO).
+- Los parámetros `z_up` ∈ {3, 4, 5, 6, 8, 10}, `ratio_down` ∈ {0,7; 0,6; 0,5; 0,4; 0,3} y `min_run_hours` ∈ {1, 2, 3} se eligen **solo con los perfiles de NY**, por máximo F1 agrupado de las tres categorías. Desempate: menos alertas y luego orden de malla.
+- La evaluación en CO se ejecuta **una sola vez** con esos parámetros (`--evaluar`). No se ajusta nada después de verla.
+- La tabla de sensibilidad varía `min_run_hours` ∈ {1, 2, 3, 4, 6} sobre CO, con los demás parámetros fijos; es descriptiva.
+- Un evento está *detectado* si una alerta de su misma categoría se solapa con él al menos una hora. Una alerta es *verdadera* si se solapa con un evento inyectado de su categoría; el resto son falsas. Esto incluye variaciones naturales de los datos, por lo que la precisión es conservadora.
+- No se fija un umbral de éxito: se reportan recall y precisión por categoría y magnitud, tal cual.
+
+**4.1.8 Salidas** (`datos/analitica_v2/`, alineadas con `contrato-gold-propuesta.md` §2.9; la conversión a JSON del tablero corresponde a Omar):
+
+| Archivo | Tabla del contrato |
+|---|---|
+| `anomalias_resstock_metricas_v1.csv` | `gold_anomaly_metrics` |
+| `anomalias_resstock_sensibilidad_v1.csv` | `gold_anomaly_sensitivity` |
+| `anomalias_resstock_casos_v1.csv` | `gold_anomaly_cases` |
+| `anomalias_resstock_serie_casos_v1.csv` | `gold_anomaly_case_series` |
+| `anomalias_resstock_resumen_v1.json` | resumen: parámetros, malla, hashes, versiones, conteos |
+
+Las alertas sobre los datos originales se publican como `kind = unlabeled_alert` (`is_synthetic = false`): son **candidatos sin etiqueta**, no fallas ni anomalías confirmadas. En los casos de tipo `faltante`, `observed_kwh` y `diff_kwh` quedan vacíos. En los casos sintéticos, los valores corresponden a las horas del evento inyectado.
+
+**4.1.9 Cambios al protocolo.** _(ninguno hasta la fecha)_
+
+**4.1.10 Limitaciones conocidas desde el diseño.**
+- Solo 10 perfiles de 2 estados, y un solo año; no hay validación contra fallas o eventos reales.
+- Los eventos sintéticos son multiplicativos y de duración corta; no representan toda la variedad de anomalías reales.
+- Las alertas no inyectadas cuentan como falsas aunque algunas puedan ser variaciones genuinas del modelo (festivos, por ejemplo).
+- Los parámetros pueden quedar en el borde de la malla; el resumen JSON lo señala.
+- Sin intervalos de confianza: con 60 eventos por categoría y conjunto, las diferencias pequeñas no son concluyentes.
+
+### 4.2 Resultados
+_(se completan después de ejecutar el script con los datos reales)_
