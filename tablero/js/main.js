@@ -896,66 +896,125 @@ function setPeriod(start, end) {
   state.to = end.slice(0, 7);
 }
 
+const periodSummary = (start, end) => {
+  const days = Math.round((Date.parse(end + 'T00:00:00Z') - Date.parse(start + 'T00:00:00Z')) / 864e5) + 1;
+  return { text: start === end ? dateLabel(start) : `${dateLabel(start)} – ${dateLabel(end)}`, days: `${days} ${days === 1 ? 'día' : 'días'}` };
+};
+const addDays = (value, n) => new Date(Date.parse(value + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+
 function openPeriodCalendar(min, max) {
   const dialog = document.createElement('dialog');
   dialog.className = 'period-calendar';
   dialog.setAttribute('aria-labelledby', 'calendar-title');
   dialog.innerHTML = `<h2 id="calendar-title">Elegir periodo</h2>
-    <p>Elige el primer y el último día. Para un solo día, selecciónalo y pulsa Aplicar.</p>
-    <div class="calendar-month"><select aria-label="Mes"></select><select aria-label="Año"></select></div>
-    <div class="calendar-days"></div><p class="calendar-range" aria-live="polite"></p>
-    <div class="calendar-actions"><button data-span="month">Mes completo</button><button data-span="year">Año completo</button><button data-span="all">Todo el periodo</button></div>
-    <p>Clima usa días UTC. Las series mensuales y anuales muestran el periodo completo al que pertenece la fecha.</p>
-    <div class="calendar-actions"><button data-close>Cancelar</button><button data-apply>Aplicar</button></div>`;
+    <p class="cal-help">Elige qué fecha editar y toca un día. La otra fecha se conserva.</p>
+    <div class="cal-fields" role="group" aria-label="Fechas del periodo">
+      <button type="button" data-field="start" aria-pressed="true"><small>Fecha inicial</small><strong></strong></button>
+      <span class="cal-arrow" aria-hidden="true">→</span>
+      <button type="button" data-field="end" aria-pressed="false"><small>Fecha final</small><strong></strong></button>
+    </div>
+    <div class="calendar-month"><button type="button" data-nav="-1" aria-label="Mes anterior">‹</button><select aria-label="Mes"></select><select aria-label="Año"></select><button type="button" data-nav="1" aria-label="Mes siguiente">›</button></div>
+    <div class="calendar-days" role="group" aria-label="Días del mes"></div>
+    <ul class="cal-legend" aria-hidden="true"><li><i class="k-edge"></i>Inicio / fin</li><li><i class="k-mid"></i>Días incluidos</li></ul>
+    <div class="cal-state"><p class="cal-applied"></p><p class="calendar-range" role="status" aria-live="polite"></p></div>
+    <div class="calendar-actions" role="group" aria-label="Atajos"><button type="button" data-span="day">Un solo día</button><button type="button" data-span="month">Mes completo</button><button type="button" data-span="year">Año completo</button><button type="button" data-span="all">Todo el periodo</button></div>
+    <p class="cal-note">Clima usa días UTC. Las series mensuales y anuales muestran el periodo completo al que pertenece la fecha.</p>
+    <div class="calendar-actions cal-final"><button type="button" data-close>Cancelar</button><button type="button" data-apply>Aplicar</button></div>`;
   document.body.append(dialog);
   const [month, year] = dialog.querySelectorAll('select');
   for (let y = +min.slice(0, 4); y <= +max.slice(0, 4); y++) year.add(new Option(y, y));
   const formatter = new Intl.DateTimeFormat('es-MX', { month: 'long', timeZone: 'UTC' });
   for (let m = 0; m < 12; m++) month.add(new Option(formatter.format(new Date(Date.UTC(2018, m))), String(m + 1).padStart(2, '0')));
-  let start = state.startDate, end = state.endDate, awaitingEnd = false;
+  const applied = { start: state.startDate, end: state.endDate };
+  let start = applied.start, end = applied.end, active = 'start', notice = '';
   year.value = start.slice(0, 4);
   month.value = start.slice(5, 7);
   const grid = dialog.querySelector('.calendar-days');
-  function draw() {
+  const clamp = (v) => (v < min ? min : v > max ? max : v);
+  const showMonth = (value) => { year.value = value.slice(0, 4); month.value = value.slice(5, 7); };
+  function draw(focusDate) {
     const lower = year.value === min.slice(0, 4) ? min.slice(5, 7) : '01';
     const upper = year.value === max.slice(0, 4) ? max.slice(5, 7) : '12';
     for (const option of month.options) option.disabled = option.value < lower || option.value > upper;
     if (month.value < lower) month.value = lower;
     if (month.value > upper) month.value = upper;
     const prefix = year.value + '-' + month.value;
+    dialog.querySelector('[data-nav="-1"]').disabled = prefix <= min.slice(0, 7);
+    dialog.querySelector('[data-nav="1"]').disabled = prefix >= max.slice(0, 7);
+    for (const f of ['start', 'end']) {
+      const b = dialog.querySelector(`[data-field="${f}"]`);
+      b.setAttribute('aria-pressed', String(active === f));
+      b.querySelector('strong').textContent = dateLabel(f === 'start' ? start : end);
+      b.setAttribute('aria-label', `${f === 'start' ? 'Fecha inicial' : 'Fecha final'}: ${dateLabel(f === 'start' ? start : end)}${active === f ? ', en edición' : ''}`);
+    }
     const offset = (new Date(prefix + '-01T00:00:00Z').getUTCDay() + 6) % 7;
+    const target = focusDate && focusDate.startsWith(prefix) ? focusDate : (start.startsWith(prefix) ? start : (end.startsWith(prefix) ? end : prefix + '-01'));
     grid.innerHTML = ['L','M','X','J','V','S','D'].map(d => `<span aria-hidden="true">${d}</span>`).join('');
     for (let d = 1; d <= Number(endOfMonth(prefix).slice(-2)); d++) {
       const value = prefix + '-' + String(d).padStart(2, '0');
       const btn = document.createElement('button');
+      btn.type = 'button';
       btn.textContent = d;
       btn.dataset.date = value;
-      btn.setAttribute('aria-label', dateLabel(value));
-      btn.setAttribute('aria-pressed', String(value >= start && value <= end));
-      if (value === start || value === end) btn.className = 'boundary';
+      const isStart = value === start, isEnd = value === end, inside = value > start && value < end;
+      const role = isStart && isEnd ? 'Fecha inicial y final' : isStart ? 'Fecha inicial' : isEnd ? 'Fecha final' : inside ? 'Dentro del periodo' : '';
+      btn.setAttribute('aria-label', dateLabel(value) + (role ? ', ' + role : ''));
+      btn.setAttribute('aria-pressed', String(isStart || isEnd || inside));
+      btn.tabIndex = value === target ? 0 : -1;
+      btn.disabled = value < min || value > max;
+      if (isStart || isEnd) btn.className = 'boundary' + (isStart && isEnd ? ' is-start is-end' : isStart ? ' is-start' : ' is-end');
+      else if (inside) btn.className = 'in-range';
       if (d === 1) btn.style.gridColumnStart = offset + 1;
       grid.append(btn);
     }
-    dialog.querySelector('.calendar-range').textContent = awaitingEnd ? dateLabel(start) + ' · Elige el último día o aplica.' : dateLabel(start) + ' – ' + dateLabel(end);
+    const sum = periodSummary(start, end), cur = periodSummary(applied.start, applied.end);
+    const changed = start !== applied.start || end !== applied.end;
+    dialog.querySelector('.cal-applied').innerHTML = `<b>Aplicado:</b> ${cur.text} · ${cur.days}`;
+    dialog.querySelector('.calendar-range').innerHTML = `<b>${changed ? 'Borrador sin aplicar' : 'Sin cambios'}:</b> ${sum.text} · ${sum.days}${notice ? ` <em>${notice}</em>` : ''}`;
+    dialog.querySelector('.cal-state').classList.toggle('draft', changed);
+    dialog.querySelector('[data-apply]').disabled = !changed;
+    if (focusDate) grid.querySelector(`[data-date="${target}"]`)?.focus();
   }
-  month.onchange = year.onchange = draw;
+  month.onchange = year.onchange = () => draw();
+  function pick(date) {
+    notice = '';
+    if (active === 'start' && date > end) { notice = 'Se intercambiaron las fechas.'; [start, end] = [end, date]; }
+    else if (active === 'end' && date < start) { notice = 'Se intercambiaron las fechas.'; [start, end] = [date, start]; }
+    else if (active === 'start') start = date; else end = date;
+    active = active === 'start' ? 'end' : 'start';
+    draw(date);
+  }
+  grid.addEventListener('keydown', (event) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[event.key];
+    const cur = event.target.dataset?.date;
+    if (!step || !cur) return;
+    event.preventDefault();
+    const next = clamp(addDays(cur, step));
+    showMonth(next);
+    draw(next);
+  });
   dialog.onclick = event => {
     const btn = event.target.closest('button');
     if (!btn) return;
-    const { date, span } = btn.dataset;
-    if (date) {
-      if (awaitingEnd) [start, end] = [start, date].sort();
-      else start = end = date;
-      awaitingEnd = !awaitingEnd;
+    const { date, span, field, nav } = btn.dataset;
+    if (date) pick(date);
+    else if (field) {
+      active = field;
+      showMonth(field === 'start' ? start : end);
       draw();
-      grid.querySelector(`[data-date="${date}"]`).focus();
+    } else if (nav) {
+      const d = new Date(Date.UTC(+year.value, +month.value - 1 + Number(nav), 1)).toISOString().slice(0, 7);
+      showMonth(d);
+      draw();
     } else if (span) {
       const prefix = year.value + '-' + month.value;
-      start = span === 'all' ? min : span === 'year' ? year.value + '-01-01' : prefix + '-01';
-      end = span === 'all' ? max : span === 'year' ? year.value + '-12-31' : endOfMonth(prefix);
-      if (start < min) start = min;
-      if (end > max) end = max;
-      awaitingEnd = false;
+      notice = '';
+      if (span === 'day') end = start;
+      else {
+        start = span === 'all' ? min : span === 'year' ? year.value + '-01-01' : prefix + '-01';
+        end = span === 'all' ? max : span === 'year' ? year.value + '-12-31' : endOfMonth(prefix);
+        start = clamp(start); end = clamp(end);
+      }
       draw();
     } else {
       if (btn.hasAttribute('data-apply')) {
@@ -984,7 +1043,7 @@ function renderFilters() {
   const ps = profiles(), cp = currentProfile();
   const html = [
     fld('f-st', 'Estado', sel('f-st', sts, state.st, R.st), stWhy, R.st),
-    fld('f-period', 'Periodo', `<button type="button" class="dropdown-trigger period-trigger" id="f-period" aria-haspopup="dialog">${dateLabel(state.startDate)} – ${dateLabel(state.endDate)}</button>`, '', R.period),
+    fld('f-period', 'Periodo', `<button type="button" class="dropdown-trigger period-trigger" id="f-period" aria-haspopup="dialog" aria-label="Periodo: ${periodSummary(state.startDate, state.endDate).text}, ${periodSummary(state.startDate, state.endDate).days}. Cambiar"><span>${periodSummary(state.startDate, state.endDate).text}</span><small>${periodSummary(state.startDate, state.endDate).days} · Cambiar</small></button>`, '', R.period),
     fld('f-type', 'Tipo de vivienda', sel('f-type', [['ALL', 'Todos los tipos'], ...types.map((t) => [t, housingTypeName(t)])], state.type, R.type), typeWhy, R.type),
     fld('f-profile', 'Vivienda', sel('f-profile', [
       ['ALL', 'Promedio de la muestra'],
