@@ -1,13 +1,17 @@
 # Guía de Publicación y Release Web Privado en S3 (Dashboard v2)
 
-**Estado de la guía:** las publicaciones fechadas en las secciones posteriores son historial. El contrato actual del empaquetador valida 20 tablas; el release vigente está preparado localmente y su carga/verificación en S3 sigue pendiente.
+**Estado de la guía:** el release vigente de 20 tablas está publicado en S3 privado y verificado. Las publicaciones fechadas de noviembre en las secciones posteriores son historial.
 **Script de release y empaquetado:** [`scripts/publicar_tablero_s3.py`](../scripts/publicar_tablero_s3.py)
 **Insumo de datos:** Paquete Gold v2 en [`tablero/data/v2/`](../tablero/data/v2/) (20 tablas con hash y conteo validados), más un snapshot separado del Gold Kinesis/EMR en [`tablero/data/aws-flow-summary.json`](../tablero/data/aws-flow-summary.json).
 **Esquema de datos:** `1.0` (Publicación `2.0` con soporte demográfico)
 
-### Release actual preparado (1-dic-2026)
+### Release actual publicado y verificado (1-dic-2026)
 
-El empaquetador estricto generó localmente `v2-20261201-4cb28fc4`: 20 tablas Gold, 30,320 filas, HTML de 12,298,491 bytes y SHA-256 `4cb28fc49f59e1035cf817c5b30c314acf772723a3df0115e8a0ec3fa429811e`. El manifiesto de origen tiene SHA-256 `dde7ffe816a227ec9504d888070ad9e8e83f44f2ebe36645b09049c9af0e752b`. El artefacto está preparado localmente en `/tmp/dashboard-release-current-20261201/`; todavía no se registra como publicado. El dashboard empaquetado contiene el piloto ResStock actualmente disponible y no los resultados del procesamiento global Scale-10k, que sigue en curso.
+El empaquetador estricto generó `v2-20261201-4cb28fc4`: 20 tablas Gold, 30,320 filas, HTML de 12,298,491 bytes y SHA-256 `4cb28fc49f59e1035cf817c5b30c314acf772723a3df0115e8a0ec3fa429811e`. El manifiesto de origen tiene SHA-256 `dde7ffe816a227ec9504d888070ad9e8e83f44f2ebe36645b09049c9af0e752b`. Se publicaron dos objetos bajo `site/releases/v2-20261201-4cb28fc4/`: `index.html` (HTML) y `release_manifest.json` (JSON). El HTML mide 12,298,491 bytes; el manifiesto mide 5,631 bytes y su SHA-256 es `a0ecbf154838336a57869c7539b36a3a61296dbc2e87cb99358cb02f3a456ef7`.
+
+La carga se hizo desde CloudShell en `us-east-1` con escritura condicional `IfNoneMatch='*'`, checksum SHA-256 y SSE-S3, sin ACL. Antes de cargar se confirmó que el prefijo estaba vacío, que Block Public Access tenía las cuatro opciones activas y que el cifrado predeterminado era AES256. Después, `HeadObject` y lectura remota verificaron para ambos objetos el tamaño, Content-Type, SSE-S3, checksum, metadato SHA-256 y SHA-256 recalculado de los bytes leídos; resultado: 2/2 íntegros. El bucket sigue privado; no se generó URL pública ni prefirmada.
+
+El dashboard empaquetado contiene el piloto ResStock actualmente disponible y no los resultados del procesamiento global Scale-10k, que sigue en curso. Para abrirlo desde AWS Console, navegar a S3 → `site/releases/v2-20261201-4cb28fc4/` → `index.html` y usar la acción **Abrir**; el acceso resultante es temporal y privado.
 
 ---
 
