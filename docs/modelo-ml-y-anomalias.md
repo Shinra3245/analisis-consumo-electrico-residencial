@@ -75,6 +75,18 @@ Regla fijada antes de ejecutar la prueba: el modelo primario es `ml_ancla`, por 
 
 La sección 1.5 exige que el ML supere a **ambas** baselines en las mismas filas. La regla de 1.8 se redactó, por descuido, comparando solo contra la log-lineal. La prueba se ejecutó con esa redacción. Al revisarla se detectó la inconsistencia, y se resuelve así: **prevalece el criterio de 1.5**, que es el más exigente y el del plan del equipo. En la sección 3 se reportan ambas lecturas y se indica cuál se cumple.
 
+### 1.10 Variante con clima (pre-registrada el 2026-12-01, antes de ejecutarla)
+
+Continuación del bloque por Omar, con apoyo de Claude. La tabla `datos/clima_estatal/noaa_state_climate_monthly_v1.csv` (NOAA nClimDiv, 2020-01 a 2025-12, 50 estados, sin DC; Alaska y Hawái sin HDD ni CDD) ya está en `main`. Su SHA-256 se verifica contra `datos/clima_estatal/manifest.json` y su esquema contra el contrato de Christian.
+
+- **Una sola variante nueva, `ml_ancla_clima`:** las features de `ml_ancla` más (a) las normales de temperatura media, HDD y CDD del estado y mes objetivo, y (b) la anomalía de esas tres variables en el mes `t−12` respecto de su normal. Busca explicar el ruido climático del mismo mes del año previo, que arrastra el ancla (diagnóstico de la ronda 0).
+- **Normales:** media por estado y mes con los años de clima de 2020 hasta el último año objetivo de entrenamiento (2020–2023 para validar 2024; 2020–2024 para la prueba 2025). El mes `t−12` siempre es anterior o igual al origen. **Nunca** se usa clima observado del año objetivo.
+- **Faltantes:** DC (sin registro propio) y los HDD y CDD de Alaska y Hawái quedan vacíos. Se usa el soporte nativo de valores faltantes del `RandomForestRegressor` (scikit-learn ≥ 1.4), sin imputar con otro estado. Las filas evaluadas son las mismas 612 por partición que en las demás variantes.
+- **Hiperparámetros:** la misma malla de 12 combinaciones, elegida con la validación 2024.
+- **Segunda mirada a 2025:** las variantes `_r1` ya observaron 2025. Por eso la prueba de `ml_ancla_clima` se rotula como **evaluación exploratoria**: la conclusión de la sección 3.5 se mantiene y el modelo primario no se sustituye, gane quien gane. Las salidas llevan el sufijo `_r2` y no sobrescriben `_r1`.
+
+**Regeneración de `_r1` (sin cambio de cifras).** Se añaden al resumen JSON la lista de `features` por variante y la `cobertura` (estados, periodos y filas por partición), y se fijan los saltos de línea LF en CSV y JSON para que los hashes no dependan del sistema operativo. Se vuelve a correr `--evaluar-test` solo para regenerar los archivos. El script es determinista: las predicciones deben salir idénticas a las versionadas, y se comprueba.
+
 ## 2. Reproducción
 
 ```bash
@@ -202,7 +214,22 @@ Duración de cada evento: 1, 2, 3, 6 o 12 horas (sorteada). Los eventos `faltant
 
 Las alertas sobre los datos originales se publican como `kind = unlabeled_alert` (`is_synthetic = false`): son **candidatos sin etiqueta**, no fallas ni anomalías confirmadas. En los casos de tipo `faltante`, `observed_kwh` y `diff_kwh` quedan vacíos. En los casos sintéticos, los valores corresponden a las horas del evento inyectado.
 
-**4.1.9 Cambios al protocolo.** _(ninguno hasta la fecha)_
+**4.1.9 Cambios al protocolo.**
+
+**Ronda 1 de la Parte B (2026-12-01, única; decidida solo con NY y registrada antes de modificar el script o ejecutar `--evaluar`).** Continuación del bloque por Omar, con apoyo de Claude.
+
+Diagnóstico con el diseño inicial (parámetros calibrados `z_up = 10`, `ratio_down = 0.3`, `min_run_hours = 2`; solo perfiles de NY):
+- Ningún evento de 1 hora se detecta en ninguna categoría (recall 0 en las tres), porque `min_run_hours = 2` también se aplica a las horas ausentes. Los faltantes de 2 o más horas se detectan todos.
+- Los aumentos ×1,5 y ×2 casi no se detectan (recall ≤ 0,5 en todas las duraciones) y solo los ×3 de 3 o más horas superan 0,75.
+- Los 202 candidatos de aumento sobre datos originales de NY caen en 126 días distintos y se concentran en mayo (48 días) y septiembre (56), los meses de transición: el patrón por estación completa mezcla semanas de calefacción y de aire acondicionado.
+- Las colas de `z` son extremas (percentil 99,9 entre 32 y 97 según el perfil) y el consumo horario es muy asimétrico (asimetría 1,2–7,0); en logaritmo baja a 0,3–1,9.
+
+Cambios (los tres juntos, sin más rondas):
+1. **Faltantes sin racha mínima:** una sola hora ausente ya es alerta. `min_run_hours` se aplica solo a `aumento` y `caida`.
+2. **Patrón con ventana móvil:** mediana y MAD de la misma hora local y tipo de día en los días situados a ±14 días del día local evaluado (incluido este), en lugar de la estación completa. La estación se conserva solo como etiqueta.
+3. **Escala logarítmica para `aumento`:** `z = (ln x − mediana(ln x)) / max(1,4826 × MAD(ln x), 0,05)`, con la mediana y el MAD de la ventana móvil. `caida` sigue usando la razón `x / mediana`. Como `z` cambia de escala, su malla pasa a `z_up` ∈ {2, 3, 4, 5, 6, 8}. Las mallas de `ratio_down` y de `min_run_hours` no cambian, y el criterio de calibración tampoco: máximo F1 agrupado en NY.
+
+Además, el script deja de imprimir y de guardar los candidatos observados de CO mientras no se use `--evaluar`. Los conteos de CO del diseño inicial (sección 4.2) ya se habían visto en una corrida de calibración y no se usaron en ninguna de estas decisiones.
 
 **4.1.10 Limitaciones conocidas desde el diseño.**
 - Solo 10 perfiles de 2 estados, y un solo año; no hay validación contra fallas o eventos reales.
