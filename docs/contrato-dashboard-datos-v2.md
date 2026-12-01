@@ -3,7 +3,7 @@
 **Estado:** Implementado y verificado en `tablero/data/v2/` (con compatibilidad garantizada hacia atrás con `tablero/data/v1/`).
 **Script generador:** [`scripts/generar_datos_tablero.py`](../scripts/generar_datos_tablero.py) y flag `--export-tablero` en [`scripts/job_spark_piloto.py`](../scripts/job_spark_piloto.py).
 **Esquema:** `1.0` (estándar contractual común consumido por el tablero web; la versión `v2` corresponde a la publicación del paquete de datos).
-**Ubicación de entrega:** `tablero/data/v2/` (paquete completo de 12 tablas Gold + `manifest.json`).
+**Ubicación de entrega:** `tablero/data/v2/` (paquete vigente de 20 tablas Gold + `manifest.json`).
 
 ---
 
@@ -28,7 +28,7 @@
 5. **Bloqueo exacto de la comparación Colorado/EIA (87.16%):**
    - Se prohíbe presentar la cifra de 87.16% como una métrica de precisión o exactitud. Corresponde a una comparación no representativa entre poblaciones dispares.
 6. **Compatibilidad hacia atrás sin pérdida de vistas:**
-   - La publicación v2 incluye las 12 tablas requeridas por las seis vistas del tablero (`resumen`, `patrones`, `clima`, `anomalias`, `estimaciones`, `calidad`). Al cambiar el origen de datos mediante `?data=data/v1/`, el tablero reconoce el manifiesto 1.0 y muestra estados pendientes para la sección demográfica sin vaciar las vistas preexistentes.
+   - El contrato común conserva el esquema 1.0 y las 12 tablas base de las seis vistas (`resumen`, `patrones`, `clima`, `anomalias`, `estimaciones`, `calidad`). El paquete vigente de `data/v2/` suma las ampliaciones de clima horario/diario y los resultados de ML y anomalías, para un total de 20 tablas; el inventario publicable está fijado en [`publicacion-s3-dashboard-v2.md`](publicacion-s3-dashboard-v2.md). Al cambiar el origen mediante `?data=data/v1/`, el tablero reconoce el manifiesto 1.0 y muestra estados pendientes para la sección demográfica sin vaciar las vistas preexistentes.
 
 ---
 

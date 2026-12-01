@@ -147,7 +147,7 @@ Los resultados son verificables por terceros, no solo capturas.
 - ResStock simula viviendas; no representa hogares reales.
 - Modelos evaluados en un solo año de prueba; sin pronóstico de 2026.
 - Learner Lab: sin CloudFront ni EMR Serverless; URL temporal, sin sitio público.
-- Pendiente: procesamiento global Scale-10k y publicación en S3 de los resultados del Bloque 3.
+- Pendiente: procesamiento global Scale-10k, QC global y Gold consolidado; el dashboard vigente de 20 tablas ya está publicado en S3, pero aún refleja el piloto ResStock de 10 perfiles.
 
 **Cómo decirlo**
 
@@ -155,7 +155,7 @@ Los resultados son verificables por terceros, no solo capturas.
 
 **Conclusión**
 
-El sistema integra fuentes, análisis y un flujo AWS finito verificado. El procesamiento global Scale-10k y la publicación de los resultados del Bloque 3 siguen pendientes; se reportarán cuando estén reconciliados.
+El sistema integra fuentes, análisis y un flujo AWS finito verificado. El procesamiento global Scale-10k, su QC y el Gold consolidado siguen pendientes; la release actual del dashboard está publicada, pero no incluye resultados de esa corrida global.
 
 ## Demostración sugerida (3–4 minutos)
 
