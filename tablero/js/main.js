@@ -134,9 +134,9 @@ function slot(fn, aria) {
   charts.push({ id, fn });
   return `<div class="chart-slot" id="${id}"><div class="skel" role="status" aria-label="Cargando gráfica"></div></div>`;
 }
-function dataTable(head, rows, max = 80) {
+function dataTable(head, rows, max = 80, open = false) {
   const body = rows.slice(0, max).map((r) => `<tr>${r.map((c, i) => `<td${typeof c === 'number' ? ' class="n"' : ''}>${typeof c === 'number' ? nf(c, 2) : esc(c)}</td>`).join('')}</tr>`).join('');
-  return `<details class="data"><summary>Ver tabla de datos${rows.length > max ? ` (primeros ${max})` : ''}</summary><div class="tbl-wrap"><table class="t"><thead><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div></details>`;
+  return `<details class="data"${open ? ' open' : ''}><summary>${open ? 'Datos mensuales' : 'Ver tabla de datos'}${rows.length > max ? ` (primeros ${max})` : ''}</summary><div class="tbl-wrap"><table class="t"><thead><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div></details>`;
 }
 const card = ({ id, q, accent = 'none', body, chips = '', limit = '', more = '', cls = '' }) => `<section class="card accent-${accent} ${cls}" ${id ? `aria-labelledby="h-${id}"` : ''}><header class="card-h"><h2 id="h-${id}">${esc(q)}</h2></header><div class="card-b">${body}</div>${limit ? `<p class="limit"><span class="limit-i" aria-hidden="true">i</span><span>${limit}</span></p>` : ''}${more ? `<details class="more"><summary>Más detalle</summary><p>${more}</p></details>` : ''}${chips ? `<div class="chips" aria-label="Fuente y unidades">${chips}</div>` : ''}</section>`;
 const empty = (title, text, extra = '', err = false) => `<div class="empty ${err ? 'err' : ''}" role="status"><strong>${esc(title)}</strong>${text}${extra}</div>`;
@@ -715,6 +715,20 @@ function patternP2() {
 }
 
 /* ---------- Clima ---------- */
+function climateCoverageByState() {
+  const coverage = new Map();
+  for (const { state_code, period } of rowsOf('gold_climate_noaa_monthly') || []) {
+    const range = coverage.get(state_code) || { first: period, last: period, months: 0 };
+    if (period < range.first) range.first = period;
+    if (period > range.last) range.last = period;
+    range.months++;
+    coverage.set(state_code, range);
+  }
+  return coverage;
+}
+
+const climateRangeLabel = ({ first, last }) => `${monthLabel(first)} a ${monthLabel(last)}`;
+
 function stateClimateCard() {
   const opts = { id: 'clima-estatal', q: 'Clima y ventas de electricidad por mes', accent: 'clim' };
   const unavailable = needTables(['gold_climate_noaa_monthly', 'gold_eia_monthly'], 'clima y ventas estatales');
@@ -722,7 +736,10 @@ function stateClimateCard() {
   if (state.st === 'ALL') return card({ ...opts, body: empty('Elige un estado', 'Selecciona un estado en Filtros para comparar sus meses.') });
   if (state.st === 'DC') return card({ ...opts, body: empty('Sin cobertura climática para DC', 'Esta serie de NOAA cubre los 50 estados.') });
   const rows = rowsOf('gold_climate_noaa_monthly').filter(r => r.state_code === state.st && inRange(r.period));
-  if (!rows.length) return card({ ...opts, body: empty('Sin datos para este periodo', 'Selecciona meses entre enero de 2020 y diciembre de 2025.') });
+  const coverage = climateCoverageByState().get(state.st);
+  if (!rows.length) return card({ ...opts, body: empty('Sin datos para este periodo', coverage
+    ? `Cobertura NOAA para ${esc(jurisdictionName(state.st))}: ${climateRangeLabel(coverage)}.`
+    : 'Esta serie no contiene registros para el estado seleccionado.') });
   const displayStatus = {
     complete_historical: 'Histórico',
     complete_revisable: 'Sujeto a revisión',
@@ -737,7 +754,7 @@ function stateClimateCard() {
           return [monthLabel(r.period), nf(r.temperature_mean_c, 1), nf(r.precipitation_mm, 1),
             nf(r.hdd), nf(r.cdd), displayStatus[r.climate_data_status] || 'Consultar cobertura',
             sale ? nf(sale.mwh, 2) + (sale.status === 'Final' ? '' : ' · provisional') : '—'];
-        })),
+        }), rows.length, true),
     limit: 'Fuentes NOAA/NCEI y EIA. La comparación mensual aporta contexto climático.',
     more: 'Los grados-día describen cuánto frío o calor acumuló el mes. El guion indica un dato no disponible.',
   });
@@ -1096,9 +1113,22 @@ function renderFilters() {
   const minDate = lo + '-01', maxDate = endOfMonth(hi);
   if (!state.from) setPeriod(minDate, maxDate);
   const sel = (id, opts, val, r, extra = '') => `<select id="${id}" ${r.on ? '' : 'disabled'} ${r.on ? '' : `aria-describedby="why-${id}"`} ${extra}>${opts.map(([v, l, d]) => `<option value="${esc(v)}" ${String(v) === String(val) ? 'selected' : ''} ${d ? 'disabled' : ''}>${esc(l)}</option>`).join('')}</select>`;
-  const sts = [['ALL', 'Todo EE. UU. (50 estados + DC)'], ...eiaStates().map((s) => [s, `${jurisdictionName(s)}${resStates().includes(s) ? ' · perfiles individuales' : ''}`])];
+  const climateCoverage = state.view === 'clima' ? climateCoverageByState() : null;
+  const climateHint = (stateCode) => {
+    const range = climateCoverage.get(stateCode);
+    return range ? climateRangeLabel(range) : 'sin datos NOAA';
+  };
+  const sts = [['ALL', 'Todo EE. UU. (50 estados + DC)'], ...eiaStates().map(s => [
+    s, climateCoverage ? `${jurisdictionName(s)} · ${climateHint(s)}`
+      : `${jurisdictionName(s)}${resStates().includes(s) ? ' · perfiles individuales' : ''}`,
+  ])];
   if (sts.length === 1) for (const s of ['CO', 'NY']) sts.push([s, s]);
-  const stWhy = !R.st.on ? R.st.why : ((w) => w === 'clima' ? 'NOAA mensual: 50 estados · 2020–2025. Piloto horario: Colorado · enero de 2018.' : (w === 'patrones' || w === 'resumen') ? `Perfiles individuales: ${resStates().map(jurisdictionName).join(' y ') || '—'} · temperatura: Colorado.` : 'Elige un estado o todo EE. UU.')(state.view);
+  const stWhy = climateCoverage
+    ? (state.st === 'ALL' ? 'Elige un estado para consultar su cobertura mensual.'
+      : `NOAA mensual: ${climateHint(state.st)}.${state.st === 'CO' ? ' Piloto horario: 1–7 ene 2018.' : ''}`)
+    : ['patrones', 'resumen'].includes(state.view)
+      ? `Perfiles individuales: ${resStates().map(jurisdictionName).join(' y ') || '—'} · temperatura: Colorado.`
+      : 'Elige un estado o todo EE. UU.';
   const types = resTypes();
   const typeWhy = R.type.on ? (statusOf('gold_resstock_profile_summary') === 'ok' ? 'Solo cambia las viviendas simuladas.' : 'Esperando la tabla de viviendas simuladas.') : R.type.why;
   const ps = profiles(), cp = currentProfile();
