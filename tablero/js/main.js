@@ -740,6 +740,19 @@ function stateClimateCard() {
   if (!rows.length) return card({ ...opts, body: empty('Sin datos para este periodo', coverage
     ? `Cobertura NOAA para ${esc(jurisdictionName(state.st))}: ${climateRangeLabel(coverage)}.`
     : 'Esta serie no contiene registros para el estado seleccionado.') });
+  const monthlyChart = (label, color, value) => slot(width => {
+    const points = rows.map((r, x) => ({ x, y: value(r), tip: monthLabel(r.period) }))
+      .filter(p => Number.isFinite(p.y))
+      .map(p => ({ ...p, tip: `${p.tip} · ${nf(p.y, 1)}` }));
+    const step = Math.ceil(rows.length / (width < 500 ? 4 : 8));
+    const xTicks = rows.flatMap((r, x) => x % step === 0 ? [{ x, label: monthLabel(r.period) }] : []);
+    return lineChart({ width, height: 230, series: [{ name: label, color, points }], xTicks,
+      xDomain: [0, Math.max(1, rows.length - 1)], yLabel: label, aria: `${label} por mes` });
+  });
+  const plots = '<div class="grid g2">' +
+    monthlyChart('Temperatura media (°C)', '#b45f06', r => r.temperature_mean_c) +
+    monthlyChart('Ventas residenciales (MWh)', '#2453c7', r => eiaIdx?.get(r.state_code)?.get(r.period)?.mwh) +
+    '</div>';
   const displayStatus = {
     complete_historical: 'Histórico',
     complete_revisable: 'Sujeto a revisión',
@@ -747,7 +760,7 @@ function stateClimateCard() {
     partial_revisable: 'Sujeto a revisión · sin grados-día',
   };
   return card({ ...opts,
-    body: `<p class="sub">${esc(jurisdictionName(state.st))} · ${rows.length} meses disponibles · ${monthLabel(rows[0].period)} a ${monthLabel(rows.at(-1).period)}</p>` +
+    body: `<p class="sub">${esc(jurisdictionName(state.st))} · ${rows.length} meses disponibles · ${monthLabel(rows[0].period)} a ${monthLabel(rows.at(-1).period)}</p>` + plots +
       dataTable(['Mes', 'Temperatura (°C)', 'Lluvia (mm)', 'Grados-día de calefacción', 'Grados-día de refrigeración', 'Cobertura NOAA', 'Ventas EIA (MWh)'],
         rows.map(r => {
           const sale = eiaIdx?.get(r.state_code)?.get(r.period);
@@ -764,7 +777,7 @@ function viewClima() {
   const e = needTables(['gold_climate'], 'clima');
   const out = [];
   if (store.manifest?.tables?.gold_climate_noaa_monthly) out.push(stateClimateCard());
-  if (state.st !== 'CO' && state.st !== 'ALL') return out.join('');
+  if (out.length && state.st !== 'CO' && state.st !== 'ALL') return out.join('');
   if (e) out.push(card({ id: 'C1', q: '¿Qué temperaturas se estimaron en Colorado?', accent: 'clim', body: e }));
   else {
     const rows = climRows();
