@@ -20,6 +20,21 @@ DEFAULT_OUTPUT = ROOT / "tablero/data"
 EXPECTED_KEYS = {
     "stream", "eventos", "ids_unicos", "perfiles", "primera_utc", "ultima_utc", "kwh", "sha256"
 }
+# The S3 Silver/checkpoint/Gold inventories are verified out of band for this
+# captured run. Pin its key and object hash so the importer cannot silently
+# reuse those counts for another run. Add a run only with its own verified inventory.
+VERIFIED_RUNS = {
+    "resstock-e2e-20261201035716": {
+        "source_key": (
+            "validation/kinesis-emr/resstock-e2e-20261201035716/gold/"
+            "part-00000-d3e01ba1-d8ba-4bbf-8e56-528931b289e4-c000.json"
+        ),
+        "source_sha256": "64a9ef8bc62198d7d77b7191d4670f72c9d1737bf450c9a344cd399363fd6c81",
+        "silver_parquet_objects": 3,
+        "checkpoint_objects": 10,
+        "gold_objects": 2,
+    },
+}
 
 
 def sha256(data: bytes) -> str:
@@ -80,6 +95,11 @@ def main() -> int:
         raise SystemExit("El consumo Gold debe ser numérico y no negativo.")
 
     run_id = row["stream"]
+    verified = VERIFIED_RUNS.get(run_id)
+    if verified is None:
+        raise SystemExit("Corrida sin inventario S3 verificado; no se importará al dashboard.")
+    if args.source_key != verified["source_key"] or actual_sha != verified["source_sha256"]:
+        raise SystemExit("La clave o el SHA-256 no coinciden con la evidencia verificada de esta corrida.")
     manifest = {
         "schema_version": "1.0",
         "evidence_type": "kinesis_emr_spark_gold_snapshot",
@@ -91,9 +111,9 @@ def main() -> int:
             "object_sha256": actual_sha,
             "input_events_sha256": row["sha256"],
             "expected_events": row["eventos"],
-            "silver_parquet_objects": 3,
-            "checkpoint_objects": 10,
-            "gold_objects": 2,
+            "silver_parquet_objects": verified["silver_parquet_objects"],
+            "checkpoint_objects": verified["checkpoint_objects"],
+            "gold_objects": verified["gold_objects"],
         },
         "artifact": {
             "file": "aws-flow-summary.json",
