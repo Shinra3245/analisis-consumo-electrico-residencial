@@ -667,3 +667,20 @@ details.more p { margin: 4px 0 0; line-height: 1.5; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+.period-trigger { width: 100%; font-size: .84rem; }
+.period-calendar { width: min(24rem, calc(100vw - 2rem)); box-sizing: border-box; max-height: 88dvh; overflow: auto; padding: 1.25rem; border: 1px solid #c4cfde; border-radius: 16px; color: #192a46; box-shadow: 0 16px 48px #192a4633; }
+.period-calendar::backdrop { background: #14243d62; }
+.period-calendar h2 { margin: 0; font-size: 1.2rem; }
+.period-calendar p { font-size: .86rem; line-height: 1.45; }
+.calendar-month, .calendar-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.period-calendar button, .calendar-month select { border: 1px solid #c4cfde; border-radius: 7px; background: white; color: inherit; padding: .45rem; cursor: pointer; font: inherit; }
+.calendar-month select { flex: 1; }
+.calendar-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin: .75rem 0; text-align: center; }
+.calendar-days span { font-size: .8rem; color: #475672; }
+.calendar-days button { border-color: transparent; }
+.calendar-days button[aria-pressed=true] { background: #e4eeff; }
+.period-calendar button.boundary, .period-calendar button[data-apply] { background: #214cb0; color: white; }
+.calendar-actions { justify-content: flex-end; font-size: .83rem; }
+.period-calendar button:hover { border-color: #4166ab; }
+.period-calendar :focus-visible { outline: 2px solid #264eb0; outline-offset: 1px; }

@@ -115,7 +115,7 @@ function currentProfile() {
   }
   return ps[0] || null;
 }
-const climRows = () => (rowsOf('gold_climate') || []).filter((r) => (state.st === 'ALL' || r.state_code === state.st) && inRange(r.timestamp_utc.slice(0, 7)));
+const climRows = () => (rowsOf('gold_climate') || []).filter((r) => (state.st === 'ALL' || r.state_code === state.st) && r.timestamp_utc.slice(0, 10) >= state.startDate && r.timestamp_utc.slice(0, 10) <= state.endDate);
 const demoRows = () => rowsOf('gold_demography_state_year') || [];
 const demoByYear = (y) => {
   const yNum = Number(y);
@@ -701,7 +701,7 @@ function viewClima() {
     const rows = climRows();
     if (!rows.length) {
       const have = [...new Set(rowsOf('gold_climate').map((r) => r.state_code))].map(jurisdictionName).join(', ');
-      out.push(card({ id: 'C1', q: '¿Qué temperatura hubo en los puntos consultados?', accent: 'clim', body: empty(`No hay clima para ${stateName(state.st)} en ${state.from}…${state.to}`, `La muestra solo cubre ${esc(have)} y 1–7 ene 2018.`) }));
+      out.push(card({ id: 'C1', q: '¿Qué temperatura hubo en los puntos consultados?', accent: 'clim', body: empty(`Sin temperaturas para ${stateName(state.st)} del ${dateLabel(state.startDate)} al ${dateLabel(state.endDate)}`, `La muestra solo cubre ${esc(have)} y 1–7 ene 2018.`) }));
     } else {
       const by = new Map();
       for (const r of rows) (by.get(r.point_id) || by.set(r.point_id, []).get(r.point_id)).push(r);
@@ -715,7 +715,7 @@ function viewClima() {
       out.push(card({
         id: 'C1', q: 'Temperatura estimada en Colorado', accent: 'clim',
         body: slot((w) => lineChart({ width: w, series, xTicks: ticks, yLabel: 'Temperatura (°C)', xLabel: 'Día consultado', aria, yFmt: (v) => nf(v) })) + dataTable(['Ubicación', 'Fecha y hora (hora universal)', 'Temperatura (°C)'], rows.map((r) => [climatePlaceName(r.point_id), dateTimeLabel(r.timestamp_utc), +r.temperature_c]), 60),
-        chips: chip('clim', ['°C', '2 ubicaciones', '1–7 ene 2018']),
+        chips: chip('clim', ['°C', `${by.size} ubicaciones`, `${dateLabel(new Date(t0).toISOString())} – ${dateLabel(new Date(t0 + maxH * 36e5).toISOString())}`]),
         limit: 'Estimación meteorológica; se presenta aparte porque aún no está vinculada con las viviendas.',
         more: esc(aria),
       }));
@@ -884,11 +884,97 @@ function rules() {
 }
 // Los filtros que no aplican a la vista se ocultan (su valor se conserva) y se listan en una nota.
 const fld = (id, label, control, why, r = { on: true }) => (r.on ? `<div class="fld"><label for="${id}">${label}</label>${control}${why ? `<span class="why" id="why-${id}">${esc(why)}</span>` : ''}</div>` : '');
+function endOfMonth(month) {
+  const [year, number] = month.split('-').map(Number);
+  return new Date(Date.UTC(year, number, 0)).toISOString().slice(0, 10);
+}
+
+function setPeriod(start, end) {
+  state.startDate = start;
+  state.endDate = end;
+  state.from = start.slice(0, 7);
+  state.to = end.slice(0, 7);
+}
+
+function openPeriodCalendar(min, max) {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'period-calendar';
+  dialog.setAttribute('aria-labelledby', 'calendar-title');
+  dialog.innerHTML = `<h2 id="calendar-title">Elegir periodo</h2>
+    <p>Elige el primer y el último día. Para un solo día, selecciónalo y pulsa Aplicar.</p>
+    <div class="calendar-month"><select aria-label="Mes"></select><select aria-label="Año"></select></div>
+    <div class="calendar-days"></div><p class="calendar-range" aria-live="polite"></p>
+    <div class="calendar-actions"><button data-span="month">Mes completo</button><button data-span="year">Año completo</button><button data-span="all">Todo el periodo</button></div>
+    <p>Clima usa días UTC. Las series mensuales y anuales muestran el periodo completo al que pertenece la fecha.</p>
+    <div class="calendar-actions"><button data-close>Cancelar</button><button data-apply>Aplicar</button></div>`;
+  document.body.append(dialog);
+  const [month, year] = dialog.querySelectorAll('select');
+  for (let y = +min.slice(0, 4); y <= +max.slice(0, 4); y++) year.add(new Option(y, y));
+  const formatter = new Intl.DateTimeFormat('es-MX', { month: 'long', timeZone: 'UTC' });
+  for (let m = 0; m < 12; m++) month.add(new Option(formatter.format(new Date(Date.UTC(2018, m))), String(m + 1).padStart(2, '0')));
+  let start = state.startDate, end = state.endDate, awaitingEnd = false;
+  year.value = start.slice(0, 4);
+  month.value = start.slice(5, 7);
+  const grid = dialog.querySelector('.calendar-days');
+  function draw() {
+    const lower = year.value === min.slice(0, 4) ? min.slice(5, 7) : '01';
+    const upper = year.value === max.slice(0, 4) ? max.slice(5, 7) : '12';
+    for (const option of month.options) option.disabled = option.value < lower || option.value > upper;
+    if (month.value < lower) month.value = lower;
+    if (month.value > upper) month.value = upper;
+    const prefix = year.value + '-' + month.value;
+    const offset = (new Date(prefix + '-01T00:00:00Z').getUTCDay() + 6) % 7;
+    grid.innerHTML = ['L','M','X','J','V','S','D'].map(d => `<span aria-hidden="true">${d}</span>`).join('');
+    for (let d = 1; d <= Number(endOfMonth(prefix).slice(-2)); d++) {
+      const value = prefix + '-' + String(d).padStart(2, '0');
+      const btn = document.createElement('button');
+      btn.textContent = d;
+      btn.dataset.date = value;
+      btn.setAttribute('aria-label', dateLabel(value));
+      btn.setAttribute('aria-pressed', String(value >= start && value <= end));
+      if (value === start || value === end) btn.className = 'boundary';
+      if (d === 1) btn.style.gridColumnStart = offset + 1;
+      grid.append(btn);
+    }
+    dialog.querySelector('.calendar-range').textContent = awaitingEnd ? dateLabel(start) + ' · Elige el último día o aplica.' : dateLabel(start) + ' – ' + dateLabel(end);
+  }
+  month.onchange = year.onchange = draw;
+  dialog.onclick = event => {
+    const btn = event.target.closest('button');
+    if (!btn) return;
+    const { date, span } = btn.dataset;
+    if (date) {
+      if (awaitingEnd) [start, end] = [start, date].sort();
+      else start = end = date;
+      awaitingEnd = !awaitingEnd;
+      draw();
+      grid.querySelector(`[data-date="${date}"]`).focus();
+    } else if (span) {
+      const prefix = year.value + '-' + month.value;
+      start = span === 'all' ? min : span === 'year' ? year.value + '-01-01' : prefix + '-01';
+      end = span === 'all' ? max : span === 'year' ? year.value + '-12-31' : endOfMonth(prefix);
+      if (start < min) start = min;
+      if (end > max) end = max;
+      awaitingEnd = false;
+      draw();
+    } else {
+      if (btn.hasAttribute('data-apply')) {
+        setPeriod(start, end);
+        render();
+      }
+      dialog.close();
+    }
+  };
+  dialog.addEventListener('close', () => { dialog.remove(); $('#f-period')?.focus(); }, {once:true});
+  draw();
+  dialog.showModal();
+}
+
 function renderFilters() {
   const focus = document.activeElement?.id;
   const R = rules(), [lo, hi] = periodBounds();
-  if (!state.from) { state.from = lo; state.to = hi; }
-  const months = []; for (let [y, m] = lo.split('-').map(Number); `${y}-${String(m).padStart(2, '0')}` <= hi; m === 12 ? (y++, m = 1) : m++) months.push(`${y}-${String(m).padStart(2, '0')}`);
+  const minDate = lo + '-01', maxDate = endOfMonth(hi);
+  if (!state.from) setPeriod(minDate, maxDate);
   const sel = (id, opts, val, r, extra = '') => `<select id="${id}" ${r.on ? '' : 'disabled'} ${r.on ? '' : `aria-describedby="why-${id}"`} ${extra}>${opts.map(([v, l, d]) => `<option value="${esc(v)}" ${String(v) === String(val) ? 'selected' : ''} ${d ? 'disabled' : ''}>${esc(l)}</option>`).join('')}</select>`;
   const sts = [['ALL', 'Todo EE. UU. (50 estados + DC)'], ...eiaStates().map((s) => [s, `${jurisdictionName(s)}${resStates().includes(s) ? ' · perfiles individuales' : ''}`])];
   if (sts.length === 1) for (const s of ['CO', 'NY']) sts.push([s, s]);
@@ -898,8 +984,7 @@ function renderFilters() {
   const ps = profiles(), cp = currentProfile();
   const html = [
     fld('f-st', 'Estado', sel('f-st', sts, state.st, R.st), stWhy, R.st),
-    fld('f-from', 'Periodo inicial', sel('f-from', months.map((m) => [m, monthLabel(m)]), state.from, R.period), '', R.period),
-    fld('f-to', 'Periodo final', sel('f-to', months.map((m) => [m, monthLabel(m)]), state.to, R.period), `Datos disponibles: EIA hasta ${monthLabel(hi)} · viviendas 2018 · clima 1–7 ene 2018.`, R.period),
+    fld('f-period', 'Periodo', `<button type="button" class="dropdown-trigger period-trigger" id="f-period" aria-haspopup="dialog">${dateLabel(state.startDate)} – ${dateLabel(state.endDate)}</button>`, '', R.period),
     fld('f-type', 'Tipo de vivienda', sel('f-type', [['ALL', 'Todos los tipos'], ...types.map((t) => [t, housingTypeName(t)])], state.type, R.type), typeWhy, R.type),
     fld('f-profile', 'Vivienda', sel('f-profile', [
       ['ALL', 'Promedio de la muestra'],
@@ -911,6 +996,7 @@ function renderFilters() {
   ].join('');
   $('#filters').innerHTML = html;
   enhanceDropdowns($('#filters'));
+  $('#f-period')?.addEventListener('click', () => openPeriodCalendar(minDate, maxDate));
   if (focus && $('#' + focus)) $('#' + focus).focus();
 }
 
@@ -1031,10 +1117,9 @@ document.addEventListener('click', (event) => {
 
 function onFilter(e) {
   const id = e.target.id, val = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
-  const map = { 'f-st': 'st', 'f-from': 'from', 'f-to': 'to', 'f-type': 'type', 'f-source': 'source', 'f-gran': 'gran', 'f-prelim': 'prelim', 'f-profile': 'profile' };
+  const map = { 'f-st': 'st', 'f-type': 'type', 'f-source': 'source', 'f-gran': 'gran', 'f-prelim': 'prelim', 'f-profile': 'profile' };
   if (!map[id]) return;
   state[map[id]] = val;
-  if (state.from > state.to) { if (id === 'f-from') state.to = state.from; else state.from = state.to; }
   if (id === 'f-st' || id === 'f-type') state.profile = null;
   render();
 }
