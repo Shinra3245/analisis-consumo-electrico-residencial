@@ -12,6 +12,10 @@ export const TABLES = {
     columns: ['state_code', 'period', 'profiles', 'mean_kwh'],
     source: 'resstock',
   },
+  gold_eia930_hourly: {
+    columns: ['timestamp_end_utc', 'balancing_authority', 'demand_mw'],
+    source: 'eia',
+  },
   gold_eia_monthly: {
     columns: ['period', 'state_code', 'data_status', 'sales_mwh'],
     source: 'eia',

@@ -42,6 +42,8 @@ import sys
 import tempfile
 from typing import Any, Dict, List, Tuple
 
+from preparar_demanda_horaria_eia import SOURCE as EIA930_SOURCE
+
 import pandas as pd
 import pyarrow.parquet as pq
 
@@ -144,7 +146,7 @@ def validate_paths(input_dir: str, output_dir: str, overwrite: bool) -> Tuple[st
         if (
             manifest.get("schema_version") not in ("1.0", "2.0")
             or manifest.get("generator_script") != "scripts/generar_datos_tablero.py"
-            or actual_files not in (PREVIOUS_EXPECTED_FILES, EXPECTED_OUTPUT_FILES, EXPECTED_OUTPUT_FILES_V2, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json"}, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json", "gold_climate_noaa_monthly.json"}, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json", "gold_climate_noaa_monthly.json", "gold_climate_resstock_hourly.json"}, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json", "gold_climate_noaa_monthly.json", "gold_climate_resstock_hourly.json", "gold_resstock_daily.json"})
+            or actual_files not in (PREVIOUS_EXPECTED_FILES, EXPECTED_OUTPUT_FILES, EXPECTED_OUTPUT_FILES_V2, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json"}, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json", "gold_climate_noaa_monthly.json"}, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json", "gold_climate_noaa_monthly.json", "gold_climate_resstock_hourly.json"}, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json", "gold_climate_noaa_monthly.json", "gold_climate_resstock_hourly.json", "gold_resstock_daily.json"}, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json", "gold_climate_noaa_monthly.json", "gold_climate_resstock_hourly.json", "gold_resstock_daily.json"})
         ):
             raise ValueError(
                 "--overwrite solo reemplaza una exportación Gold reconocida sin archivos adicionales; "
@@ -1434,6 +1436,14 @@ def main() -> int:
                 ["state_fips", "year"],
             )
 
+        if is_v2:
+            grid_path = os.path.join(os.path.dirname(__file__), "../datos/eia930_pjm_muestra.json")
+            with open(grid_path, encoding="utf-8") as source:
+                grid = json.load(source)
+            payloads["gold_eia930_hourly"] = (
+                grid, "gold_eia930_hourly.json", ["balancing_authority", "timestamp_end_utc"]
+            )
+
         for table_name, (records, filename, pk) in payloads.items():
             file_path = os.path.join(staging_dir, filename)
             size_b, sha_hex = write_json_and_measure(records, file_path)
@@ -1466,6 +1476,7 @@ def main() -> int:
             "climate": "2018-01-01 to 2018-01-07, 2 point locations in Colorado (Denver, Grand Junction), ERA5-Land hourly"
         }
         if is_v2:
+            tables_meta["gold_eia930_hourly"]["source_url"] = EIA930_SOURCE
             tables_meta["gold_resstock_daily"]["source_calendar"] = "https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/"
             coverage_summary["climate_noaa_monthly"] = "2020-01 through 2025-12, 50 states; DC excluded; HDD/CDD unavailable for AK and HI"
             tables_meta["gold_climate_noaa_monthly"]["source_sha256"] = noaa_digest

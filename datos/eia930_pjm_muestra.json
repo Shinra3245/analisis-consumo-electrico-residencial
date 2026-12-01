@@ -1,0 +1,842 @@
+[
+  {
+    "timestamp_end_utc": "2025-01-02T00:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 99908
+  },
+  {
+    "timestamp_end_utc": "2025-01-02T01:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 99339
+  },
+  {
+    "timestamp_end_utc": "2025-01-02T02:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 98089
+  },
+  {
+    "timestamp_end_utc": "2025-01-02T03:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 96304
+  },
+  {
+    "timestamp_end_utc": "2025-01-02T04:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 93232
+  },
+  {
+    "timestamp_end_utc": "2025-01-02T05:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 90679
+  },
+  {
+    "timestamp_end_utc": "2025-01-02T06:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 89689
+  },
+  {
+    "timestamp_end_utc": "2025-01-02T07:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 89301
+  },
+  {
+    "timestamp_end_utc": "2025-01-02T08:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 89725
+  },
+  {
+    "timestamp_end_utc": "2025-01-02T09:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 89969
+  },
+  {
+    "timestamp_end_utc": "2025-01-02T10:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 89719
+  },
+  {
+    "timestamp_end_utc": "2025-01-02T11:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 93184
+  },
+  {
+    "timestamp_end_utc": "2025-01-02T12:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 99584
+  },
+  {
+    "timestamp_end_utc": "2025-01-02T13:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 104586
+  },
+  {
+    "timestamp_end_utc": "2025-01-02T14:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 105539
+  },
+  {
+    "timestamp_end_utc": "2025-01-02T15:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 104114
+  },
+  {
+    "timestamp_end_utc": "2025-01-02T16:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 103422
+  },
+  {
+    "timestamp_end_utc": "2025-01-02T17:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 102636
+  },
+  {
+    "timestamp_end_utc": "2025-01-02T18:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 102315
+  },
+  {
+    "timestamp_end_utc": "2025-01-02T19:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 102859
+  },
+  {
+    "timestamp_end_utc": "2025-01-02T20:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 102892
+  },
+  {
+    "timestamp_end_utc": "2025-01-02T21:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 102728
+  },
+  {
+    "timestamp_end_utc": "2025-01-02T22:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 105313
+  },
+  {
+    "timestamp_end_utc": "2025-01-02T23:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 110497
+  },
+  {
+    "timestamp_end_utc": "2025-01-03T00:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 111514
+  },
+  {
+    "timestamp_end_utc": "2025-01-03T01:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 110824
+  },
+  {
+    "timestamp_end_utc": "2025-01-03T02:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 109556
+  },
+  {
+    "timestamp_end_utc": "2025-01-03T03:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 106602
+  },
+  {
+    "timestamp_end_utc": "2025-01-03T04:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 103088
+  },
+  {
+    "timestamp_end_utc": "2025-01-03T05:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 99966
+  },
+  {
+    "timestamp_end_utc": "2025-01-03T06:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 98258
+  },
+  {
+    "timestamp_end_utc": "2025-01-03T07:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 97663
+  },
+  {
+    "timestamp_end_utc": "2025-01-03T08:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 97378
+  },
+  {
+    "timestamp_end_utc": "2025-01-03T09:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 97620
+  },
+  {
+    "timestamp_end_utc": "2025-01-03T10:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 98357
+  },
+  {
+    "timestamp_end_utc": "2025-01-03T11:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 99764
+  },
+  {
+    "timestamp_end_utc": "2025-01-03T12:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 105045
+  },
+  {
+    "timestamp_end_utc": "2025-01-03T13:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 109821
+  },
+  {
+    "timestamp_end_utc": "2025-01-03T14:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 110854
+  },
+  {
+    "timestamp_end_utc": "2025-01-03T15:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 109246
+  },
+  {
+    "timestamp_end_utc": "2025-01-03T16:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 107675
+  },
+  {
+    "timestamp_end_utc": "2025-01-03T17:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 107001
+  },
+  {
+    "timestamp_end_utc": "2025-01-03T18:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 106781
+  },
+  {
+    "timestamp_end_utc": "2025-01-03T19:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 107800
+  },
+  {
+    "timestamp_end_utc": "2025-01-03T20:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 107821
+  },
+  {
+    "timestamp_end_utc": "2025-01-03T21:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 108562
+  },
+  {
+    "timestamp_end_utc": "2025-01-03T22:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 110020
+  },
+  {
+    "timestamp_end_utc": "2025-01-03T23:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 114156
+  },
+  {
+    "timestamp_end_utc": "2025-01-04T00:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 114940
+  },
+  {
+    "timestamp_end_utc": "2025-01-04T01:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 114065
+  },
+  {
+    "timestamp_end_utc": "2025-01-04T02:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 113166
+  },
+  {
+    "timestamp_end_utc": "2025-01-04T03:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 111208
+  },
+  {
+    "timestamp_end_utc": "2025-01-04T04:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 108406
+  },
+  {
+    "timestamp_end_utc": "2025-01-04T05:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 105865
+  },
+  {
+    "timestamp_end_utc": "2025-01-04T06:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 103732
+  },
+  {
+    "timestamp_end_utc": "2025-01-04T07:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 103093
+  },
+  {
+    "timestamp_end_utc": "2025-01-04T08:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 102562
+  },
+  {
+    "timestamp_end_utc": "2025-01-04T09:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 102472
+  },
+  {
+    "timestamp_end_utc": "2025-01-04T10:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 103271
+  },
+  {
+    "timestamp_end_utc": "2025-01-04T11:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 104623
+  },
+  {
+    "timestamp_end_utc": "2025-01-04T12:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 105629
+  },
+  {
+    "timestamp_end_utc": "2025-01-04T13:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 108391
+  },
+  {
+    "timestamp_end_utc": "2025-01-04T14:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 109541
+  },
+  {
+    "timestamp_end_utc": "2025-01-04T15:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 108904
+  },
+  {
+    "timestamp_end_utc": "2025-01-04T16:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 108741
+  },
+  {
+    "timestamp_end_utc": "2025-01-04T17:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 109627
+  },
+  {
+    "timestamp_end_utc": "2025-01-04T18:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 108996
+  },
+  {
+    "timestamp_end_utc": "2025-01-04T19:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 107911
+  },
+  {
+    "timestamp_end_utc": "2025-01-04T20:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 107175
+  },
+  {
+    "timestamp_end_utc": "2025-01-04T21:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 107804
+  },
+  {
+    "timestamp_end_utc": "2025-01-04T22:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 109749
+  },
+  {
+    "timestamp_end_utc": "2025-01-04T23:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 114546
+  },
+  {
+    "timestamp_end_utc": "2025-01-05T00:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 116431
+  },
+  {
+    "timestamp_end_utc": "2025-01-05T01:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 116125
+  },
+  {
+    "timestamp_end_utc": "2025-01-05T02:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 115336
+  },
+  {
+    "timestamp_end_utc": "2025-01-05T03:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 113493
+  },
+  {
+    "timestamp_end_utc": "2025-01-05T04:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 110821
+  },
+  {
+    "timestamp_end_utc": "2025-01-05T05:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 109102
+  },
+  {
+    "timestamp_end_utc": "2025-01-05T06:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 107331
+  },
+  {
+    "timestamp_end_utc": "2025-01-05T07:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 105636
+  },
+  {
+    "timestamp_end_utc": "2025-01-05T08:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 104692
+  },
+  {
+    "timestamp_end_utc": "2025-01-05T09:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 104383
+  },
+  {
+    "timestamp_end_utc": "2025-01-05T10:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 103976
+  },
+  {
+    "timestamp_end_utc": "2025-01-05T11:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 105016
+  },
+  {
+    "timestamp_end_utc": "2025-01-05T12:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 107226
+  },
+  {
+    "timestamp_end_utc": "2025-01-05T13:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 109692
+  },
+  {
+    "timestamp_end_utc": "2025-01-05T14:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 109746
+  },
+  {
+    "timestamp_end_utc": "2025-01-05T15:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 107913
+  },
+  {
+    "timestamp_end_utc": "2025-01-05T16:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 106952
+  },
+  {
+    "timestamp_end_utc": "2025-01-05T17:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 106331
+  },
+  {
+    "timestamp_end_utc": "2025-01-05T18:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 107200
+  },
+  {
+    "timestamp_end_utc": "2025-01-05T19:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 107624
+  },
+  {
+    "timestamp_end_utc": "2025-01-05T20:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 108268
+  },
+  {
+    "timestamp_end_utc": "2025-01-05T21:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 108881
+  },
+  {
+    "timestamp_end_utc": "2025-01-05T22:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 110993
+  },
+  {
+    "timestamp_end_utc": "2025-01-05T23:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 115131
+  },
+  {
+    "timestamp_end_utc": "2025-01-06T00:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 115860
+  },
+  {
+    "timestamp_end_utc": "2025-01-06T01:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 114677
+  },
+  {
+    "timestamp_end_utc": "2025-01-06T02:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 113024
+  },
+  {
+    "timestamp_end_utc": "2025-01-06T03:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 110196
+  },
+  {
+    "timestamp_end_utc": "2025-01-06T04:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 107154
+  },
+  {
+    "timestamp_end_utc": "2025-01-06T05:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 105120
+  },
+  {
+    "timestamp_end_utc": "2025-01-06T06:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 103107
+  },
+  {
+    "timestamp_end_utc": "2025-01-06T07:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 101656
+  },
+  {
+    "timestamp_end_utc": "2025-01-06T08:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 101112
+  },
+  {
+    "timestamp_end_utc": "2025-01-06T09:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 101356
+  },
+  {
+    "timestamp_end_utc": "2025-01-06T10:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 102596
+  },
+  {
+    "timestamp_end_utc": "2025-01-06T11:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 104282
+  },
+  {
+    "timestamp_end_utc": "2025-01-06T12:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 108302
+  },
+  {
+    "timestamp_end_utc": "2025-01-06T13:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 112725
+  },
+  {
+    "timestamp_end_utc": "2025-01-06T14:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 115290
+  },
+  {
+    "timestamp_end_utc": "2025-01-06T15:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 116820
+  },
+  {
+    "timestamp_end_utc": "2025-01-06T16:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 117945
+  },
+  {
+    "timestamp_end_utc": "2025-01-06T17:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 118680
+  },
+  {
+    "timestamp_end_utc": "2025-01-06T18:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 118861
+  },
+  {
+    "timestamp_end_utc": "2025-01-06T19:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 117920
+  },
+  {
+    "timestamp_end_utc": "2025-01-06T20:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 116737
+  },
+  {
+    "timestamp_end_utc": "2025-01-06T21:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 116938
+  },
+  {
+    "timestamp_end_utc": "2025-01-06T22:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 118123
+  },
+  {
+    "timestamp_end_utc": "2025-01-06T23:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 121822
+  },
+  {
+    "timestamp_end_utc": "2025-01-07T00:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 121865
+  },
+  {
+    "timestamp_end_utc": "2025-01-07T01:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 120032
+  },
+  {
+    "timestamp_end_utc": "2025-01-07T02:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 118026
+  },
+  {
+    "timestamp_end_utc": "2025-01-07T03:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 115181
+  },
+  {
+    "timestamp_end_utc": "2025-01-07T04:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 112121
+  },
+  {
+    "timestamp_end_utc": "2025-01-07T05:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 109650
+  },
+  {
+    "timestamp_end_utc": "2025-01-07T06:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 107886
+  },
+  {
+    "timestamp_end_utc": "2025-01-07T07:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 106846
+  },
+  {
+    "timestamp_end_utc": "2025-01-07T08:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 106546
+  },
+  {
+    "timestamp_end_utc": "2025-01-07T09:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 107466
+  },
+  {
+    "timestamp_end_utc": "2025-01-07T10:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 108847
+  },
+  {
+    "timestamp_end_utc": "2025-01-07T11:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 111274
+  },
+  {
+    "timestamp_end_utc": "2025-01-07T12:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 116311
+  },
+  {
+    "timestamp_end_utc": "2025-01-07T13:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 120988
+  },
+  {
+    "timestamp_end_utc": "2025-01-07T14:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 121970
+  },
+  {
+    "timestamp_end_utc": "2025-01-07T15:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 120171
+  },
+  {
+    "timestamp_end_utc": "2025-01-07T16:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 118405
+  },
+  {
+    "timestamp_end_utc": "2025-01-07T17:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 117818
+  },
+  {
+    "timestamp_end_utc": "2025-01-07T18:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 117159
+  },
+  {
+    "timestamp_end_utc": "2025-01-07T19:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 116152
+  },
+  {
+    "timestamp_end_utc": "2025-01-07T20:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 115247
+  },
+  {
+    "timestamp_end_utc": "2025-01-07T21:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 115001
+  },
+  {
+    "timestamp_end_utc": "2025-01-07T22:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 116225
+  },
+  {
+    "timestamp_end_utc": "2025-01-07T23:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 121798
+  },
+  {
+    "timestamp_end_utc": "2025-01-08T00:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 123234
+  },
+  {
+    "timestamp_end_utc": "2025-01-08T01:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 122122
+  },
+  {
+    "timestamp_end_utc": "2025-01-08T02:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 120537
+  },
+  {
+    "timestamp_end_utc": "2025-01-08T03:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 117621
+  },
+  {
+    "timestamp_end_utc": "2025-01-08T04:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 113484
+  },
+  {
+    "timestamp_end_utc": "2025-01-08T05:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 110613
+  },
+  {
+    "timestamp_end_utc": "2025-01-08T06:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 108931
+  },
+  {
+    "timestamp_end_utc": "2025-01-08T07:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 107763
+  },
+  {
+    "timestamp_end_utc": "2025-01-08T08:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 107172
+  },
+  {
+    "timestamp_end_utc": "2025-01-08T09:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 107438
+  },
+  {
+    "timestamp_end_utc": "2025-01-08T10:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 108375
+  },
+  {
+    "timestamp_end_utc": "2025-01-08T11:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 111403
+  },
+  {
+    "timestamp_end_utc": "2025-01-08T12:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 117496
+  },
+  {
+    "timestamp_end_utc": "2025-01-08T13:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 122247
+  },
+  {
+    "timestamp_end_utc": "2025-01-08T14:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 122504
+  },
+  {
+    "timestamp_end_utc": "2025-01-08T15:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 120079
+  },
+  {
+    "timestamp_end_utc": "2025-01-08T16:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 118498
+  },
+  {
+    "timestamp_end_utc": "2025-01-08T17:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 117865
+  },
+  {
+    "timestamp_end_utc": "2025-01-08T18:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 117375
+  },
+  {
+    "timestamp_end_utc": "2025-01-08T19:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 116748
+  },
+  {
+    "timestamp_end_utc": "2025-01-08T20:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 116800
+  },
+  {
+    "timestamp_end_utc": "2025-01-08T21:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 118061
+  },
+  {
+    "timestamp_end_utc": "2025-01-08T22:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 120055
+  },
+  {
+    "timestamp_end_utc": "2025-01-08T23:00:00Z",
+    "balancing_authority": "PJM",
+    "demand_mw": 124237
+  }
+]
