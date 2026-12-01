@@ -5,6 +5,7 @@ export const store = {
   manifest: null,
   manifestStatus: 'loading', // loading | ok | missing | error
   manifestMessage: '',
+  awsFlow: { status: 'loading', row: null, manifest: null, message: '' },
   tables: {}, // nombre -> {status, rows, message, entry, validated}
 };
 
@@ -116,6 +117,50 @@ export async function loadAll() {
       store.tables[n] = await loadTable(n, spec, entries[n], store.manifestStatus === 'ok');
     }
   }));
+}
+
+// Evidencia separada del Gold analítico: es una instantánea del resultado real
+// producido en S3 por Kinesis → Spark sobre EMR. No abre acceso AWS al navegador.
+export async function loadAwsFlowEvidence() {
+  const state = store.awsFlow;
+  try {
+    const manifestResponse = await fetch('data/aws-flow-manifest.json', { cache: 'no-cache' });
+    if (!manifestResponse.ok) throw new Error(`manifiesto HTTP ${manifestResponse.status}`);
+    const manifest = await manifestResponse.json();
+    if (manifest.schema_version !== SCHEMA_VERSION || manifest.evidence_type !== 'kinesis_emr_spark_gold_snapshot') {
+      throw new Error('el tipo o la versión del manifiesto no coincide');
+    }
+    const artifact = manifest.artifact || {};
+    if (artifact.file !== 'aws-flow-summary.json' || !Number.isInteger(artifact.bytes)
+        || !Number.isInteger(artifact.rows) || artifact.rows !== 1 || !/^[0-9a-f]{64}$/.test(artifact.sha256 || '')) {
+      throw new Error('metadatos incompletos del resultado Gold');
+    }
+    const response = await fetch(`data/${artifact.file}`, { cache: 'no-cache' });
+    if (!response.ok) throw new Error(`resultado Gold HTTP ${response.status}`);
+    const bytes = await response.arrayBuffer();
+    if (bytes.byteLength !== artifact.bytes) throw new Error('el tamaño no coincide con el manifiesto');
+    const digest = await sha256Hex(bytes);
+    if (digest === null || digest !== artifact.sha256) throw new Error('SHA-256 no disponible o no coincide');
+    const row = JSON.parse(new TextDecoder().decode(bytes));
+    const required = ['stream', 'eventos', 'ids_unicos', 'perfiles', 'primera_utc', 'ultima_utc', 'kwh', 'sha256'];
+    if (!row || required.some((key) => !(key in row))) throw new Error('el resultado Gold no cumple el esquema');
+    const source = manifest.source || {};
+    if (source.object_bytes !== artifact.bytes || source.object_sha256 !== artifact.sha256
+        || row.stream !== source.run_id || row.eventos !== source.expected_events || row.sha256 !== source.input_events_sha256
+        || row.eventos !== row.ids_unicos || row.eventos !== row.perfiles * 12) {
+      throw new Error('conteos o huellas no coinciden entre Gold y su manifiesto');
+    }
+    state.status = 'ok';
+    state.row = row;
+    state.manifest = manifest;
+    state.message = '';
+  } catch (error) {
+    state.status = 'error';
+    state.row = null;
+    state.manifest = null;
+    state.message = error.message;
+  }
+  return state;
 }
 
 export async function ensureTable(name) {

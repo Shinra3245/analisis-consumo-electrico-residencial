@@ -42,9 +42,9 @@ Abre `http://localhost:8000/`. En la sesión actual también está disponible, m
 
 ## Qué se hizo en AWS
 
-Se almacenó un HTML autónomo de 8.5 MB en el prefijo `site/` de un bucket S3 del equipo, región `us-east-1`. El objeto incluye el dashboard y las tablas Gold versionadas del piloto de 10 perfiles. El bucket continúa privado; se generó una URL prefirmada temporal desde la consola, de cuatro horas como máximo o hasta que venza la sesión del Learner Lab. El enlace se copió al portapapeles y no se guarda en Git. Instrucciones: [`despliegue-temporal-s3.md`](despliegue-temporal-s3.md).
+La release autónoma vigente se publicó en S3 privado, región `us-east-1`, bajo `site/releases/v2-flow-proof-final-20261130/`. El HTML mide 11,622,048 bytes; su SHA-256 es `5813790c…a8be987` y la descarga de vuelta coincidió. El objeto tiene tipo `text/html` y cifrado SSE-S3. Incluye 16 tablas Gold y una instantánea del resultado Gold del flujo AWS, validada por hash. No se cambió el acceso privado ni se creó URL pública permanente. Para presentarla, abrir el archivo local/autónomo o demostrar los objetos desde la consola S3 autenticada; no guardar ni compartir URL prefirmada en el repositorio.
 
-La nube no constituye todavía un flujo integral: EMR Serverless no inició por falta de permisos, Kinesis no tiene un stream creado y CloudFront no está desplegado. Por ello no existe una dirección permanente ni ingestión continua en AWS. En la presentación, describir S3 como almacenamiento de un artefacto web privado, no como el pipeline completo.
+El flujo finito ya se validó en AWS: Kinesis recibió 12 intervalos históricos; Spark Structured Streaming en EMR sobre EC2 los procesó; S3 guardó Silver, checkpoint y Gold. El clúster y el stream temporal se eliminaron al terminar. EMR Serverless y CloudFront continúan denegados, así que no hay ingestión continua activa ni dirección pública permanente. En la vista «Calidad de datos» se muestra una copia del resultado Gold incluida en el dashboard; se verifica su SHA-256, pero el navegador no consulta S3 o Kinesis en vivo.
 
 ## Documentos de apoyo
 

@@ -41,7 +41,7 @@ El Learner Lab es temporal y no productivo. Sus recursos y su medidor no se extr
 1. Empaquetar la demo con python scripts/empaquetar_demo.py --output /tmp/consumo-residencial.html.
 2. Cargar el HTML autónomo y Gold v2 en prefijos privados inmutables. Los 14 objetos de release y los 12 objetos de salida Spark de validación se verificaron el 26-nov; la carga no crea una dirección web pública.
 3. Mantener la demo local como ruta permanente y respaldo; regenerar la URL temporal desde S3 cuando sea necesario.
-4. Mantener Spark/replay locales mientras EMR Serverless esté denegado. No crear Kinesis sin un consumidor disponible.
+4. Para el flujo de eventos se validó Kinesis con un consumidor Spark en EMR sobre EC2. El stream y el clúster son temporales y se limpiaron al finalizar; EMR Serverless continúa denegado.
 5. Revisar costo y consumo después de cada bloque. No guardar URLs prefirmadas, credenciales ni datos crudos en Git.
 6. La salida de validación de 1 perfil contiene cinco Parquet (tres Silver y dos Gold), manifiesto y reporte; también conserva cinco marcadores `_SUCCESS` de Spark. Se mantuvo privada y separada de la release Gold v2. La salida del job de 50 perfiles permanece local; no se publicó en S3.
 
@@ -53,7 +53,7 @@ En `us-east-1` se creó un stream temporal de **Kinesis Data Streams** en modo a
 
 La API de **EMR sobre EC2** aceptó crear un clúster de un nodo `m5.xlarge` con Spark en `emr-7.1.0`, rol de servicio `EMR_DefaultRole` y perfil de instancia `EMR_EC2_DefaultRole`. Se configuró terminación al acabar el paso y por inactividad. El paso Spark SQL `SELECT COUNT(*) FROM range(10)` terminó en estado `COMPLETED`. El clúster terminó automáticamente con `ALL_STEPS_COMPLETED`; Kinesis volvió a listar cero streams. El resultado de la integración **Kinesis → Spark en EMR → S3** se debe documentar por separado.
 
-La siguiente prueba debe enviar una muestra histórica con identificador de evento y fecha original por Kinesis, leerla con el conector de Spark de EMR y verificar en S3 el identificador, los conteos y los checkpoints antes de eliminar los recursos temporales. [Conector de Kinesis de Spark en EMR](https://docs.aws.amazon.com/emr/latest/ReleaseGuide/emr-spark-structured-streaming-kinesis.html)
+La prueba envía una muestra histórica con identificador de evento y fecha original por Kinesis, la consume con Spark Structured Streaming en EMR y verifica en S3 identificadores, conteos, hashes y checkpoint antes de eliminar los recursos temporales. [Conector de Kinesis de Spark en EMR](https://docs.aws.amazon.com/emr/latest/ReleaseGuide/emr-spark-structured-streaming-kinesis.html)
 
 ### Repetir la prueba de extremo a extremo
 
@@ -71,3 +71,9 @@ El perfil `EMR_EC2_DefaultRole` permitió arrancar Spark, pero el conector recib
 **Resultado verificado con `LabInstanceProfile`.** La corrida `validation/kinesis-emr/resstock-e2e-20261201035716/` terminó con el paso en `COMPLETED` y el clúster en `TERMINATED / ALL_STEPS_COMPLETED`. Gold registra 12 eventos, 12 identificadores únicos, un perfil, 1.890990 kWh y fechas originales de 05:00 a 07:45 UTC del 1 de enero de 2018. El SHA-256 canónico `67e1e759447039c6d0add4175635aa651ad1b08c833d90d6945ef9ff705db668` coincide con la muestra de origen. Se comprobaron 3 objetos en Silver, 10 en el checkpoint y 2 en Gold, incluyendo archivos de control de Spark.
 
 Al finalizar se confirmaron cero streams Kinesis y cero clústeres EMR activos. El flujo queda disponible para repetirlo como demostración acotada y la evidencia permanece en S3.
+
+### Integración con el frontend
+
+El dashboard incluye en **Calidad de datos** una tarjeta que presenta el resultado Gold real de esta ejecución finita. El artefacto local `tablero/data/aws-flow-summary.json` conserva los mismos 246 bytes del objeto Gold de S3; su SHA-256 (`64a9ef8b…63fd6c81`) está registrado en `tablero/data/aws-flow-manifest.json`, junto con la clave relativa S3 y la huella SHA-256 de los eventos de origen (`67e1e759…705db668`). El cliente valida tamaño, hash, conteos y relación entre la corrida y el manifiesto antes de mostrar la tarjeta.
+
+La publicación estática contiene una instantánea verificada del Gold para que el dashboard pueda abrirse sin credenciales AWS. El navegador no accede a S3 privado ni lee Kinesis en vivo. Al regenerar una evidencia, se importa el nuevo objeto Gold con `scripts/importar_evidencia_flujo_aws.py`; los empaquetadores del dashboard incluyen ambos archivos y vuelven a verificar sus hashes. Esta separación conserva la diferencia entre procesamiento real en AWS y visualización estática.

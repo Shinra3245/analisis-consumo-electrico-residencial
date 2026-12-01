@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "evidence_type": "kinesis_emr_spark_gold_snapshot",
+  "region": "us-east-1",
+  "source": {
+    "run_id": "resstock-e2e-20261201035716",
+    "object_key": "validation/kinesis-emr/resstock-e2e-20261201035716/gold/part-00000-d3e01ba1-d8ba-4bbf-8e56-528931b289e4-c000.json",
+    "object_bytes": 246,
+    "object_sha256": "64a9ef8bc62198d7d77b7191d4670f72c9d1737bf450c9a344cd399363fd6c81",
+    "input_events_sha256": "67e1e759447039c6d0add4175635aa651ad1b08c833d90d6945ef9ff705db668",
+    "expected_events": 12,
+    "silver_parquet_objects": 3,
+    "checkpoint_objects": 10,
+    "gold_objects": 2
+  },
+  "artifact": {
+    "file": "aws-flow-summary.json",
+    "rows": 1,
+    "bytes": 246,
+    "sha256": "64a9ef8bc62198d7d77b7191d4670f72c9d1737bf450c9a344cd399363fd6c81"
+  },
+  "presentation_note": "Snapshot of the verified Gold result in private S3. The dashboard validates and displays this release artifact; it does not poll Kinesis or query S3 at runtime."
+}

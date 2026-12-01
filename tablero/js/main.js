@@ -1,4 +1,4 @@
-import { loadAll, store, rowsOf, statusOf, ensureTable } from './data.js';
+import { loadAll, loadAwsFlowEvidence, store, rowsOf, statusOf, ensureTable } from './data.js';
 import { esc, nf, lineChart, barChart, heatmap, scatterChart } from './charts.js';
 import { isoHouse } from './iso.js';
 
@@ -1108,8 +1108,43 @@ function gridDemandCard() {
   });
 }
 
+function awsFlowCard() {
+  const flow = store.awsFlow;
+  if (flow.status === 'loading') {
+    return card({ id: 'Q5', q: 'Flujo de datos probado en AWS', accent: 'res', body: '<p class="sub">Verificando el resultado guardado del flujo…</p>' });
+  }
+  if (flow.status !== 'ok') {
+    return card({ id: 'Q5', q: 'Flujo de datos probado en AWS', accent: 'res', body: `<div class="empty"><strong>No se pudo verificar el resultado del flujo.</strong><p>${esc(flow.message || 'Evidencia no disponible.')}</p></div>` });
+  }
+  const { row, manifest } = flow;
+  const source = manifest.source;
+  const hash = source.input_events_sha256;
+  const stage = (number, title, text) => `<li class="flow-stage"><span class="flow-stage-n">${number}</span><div><strong>${title}</strong><span>${text}</span></div></li>`;
+  const sampleDate = dateLabel(row.primera_utc);
+  const endDate = row.ultima_utc.slice(0, 10) === row.primera_utc.slice(0, 10) ? '' : `–${dateLabel(row.ultima_utc)}`;
+  return card({
+    id: 'Q5', q: 'Flujo de datos probado en AWS', accent: 'res',
+    body: `<p class="sub">Una muestra histórica de 12 lecturas se procesó y guardó en S3.</p>
+      <ol class="flow-path" aria-label="Etapas verificadas del flujo de AWS">
+        ${stage('1', 'Kinesis', 'recibió las lecturas')}
+        ${stage('2', 'Spark en EMR', 'verificó y procesó los eventos')}
+        ${stage('3', 'S3 · resultado Gold', 'guardó el resumen final')}
+      </ol>
+      <dl class="flow-metrics">
+        <div><dt>Eventos íntegros</dt><dd>${nf(row.ids_unicos)} de ${nf(row.eventos)}</dd></div>
+        <div><dt>Perfiles</dt><dd>${nf(row.perfiles)}</dd></div>
+        <div><dt>Energía de la muestra</dt><dd>${nf(row.kwh, 6)} kWh</dd></div>
+      </dl>
+      <p class="flow-period"><strong>Fecha de la muestra:</strong> ${sampleDate}${endDate} · ${row.primera_utc.slice(11, 16)}–${row.ultima_utc.slice(11, 16)} UTC.</p>`,
+    chips: '<span class="chip res"><i></i><b>Resultado AWS verificado</b> · 12 de 12 lecturas</span>',
+    limit: 'Prueba puntual con datos históricos. La página muestra una copia validada del resultado; no transmite ni consulta datos en vivo.',
+    more: `Gold es el resumen final que generó Spark. En S3 quedó como <code>${esc(source.object_key)}</code> (${nf(source.object_bytes)} bytes). Corrida: <code>${esc(row.stream)}</code>. SHA-256 del resultado: <code>${esc(source.object_sha256)}</code>. SHA-256 de los eventos de origen: <code>${esc(hash)}</code>. En S3 se comprobaron ${nf(source.silver_parquet_objects)} archivos de datos Silver, ${nf(source.checkpoint_objects)} objetos de checkpoint y ${nf(source.gold_objects)} objetos Gold.`,
+  });
+}
+
 function viewCalidad() {
   const out = [];
+  out.push(awsFlowCard());
   const showEia = state.source === 'ALL' || state.source === 'eia';
   const e = needTables(['gold_eia_monthly'], 'cobertura EIA');
   if (showEia) {
@@ -1575,4 +1610,4 @@ $('#filters').addEventListener('change', onFilter);
 window.addEventListener('hashchange', route);
 let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(drawCharts, 120); }).observe(document.body);
 route();
-loadAll().then(() => { buildEia(); ready = true; state.from = null; render(); }).catch((e) => { $('#banners').innerHTML = `<div class="banner err" role="alert">Error inesperado: ${esc(e.message)}</div>`; });
+Promise.all([loadAll(), loadAwsFlowEvidence()]).then(() => { buildEia(); ready = true; state.from = null; render(); }).catch((e) => { $('#banners').innerHTML = `<div class="banner err" role="alert">Error inesperado: ${esc(e.message)}</div>`; });

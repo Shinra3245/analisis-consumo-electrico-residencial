@@ -48,6 +48,26 @@ def build(web, data, output):
             raise SystemExit(f"Conteo/formato inválido: {table}")
         files[rel.as_posix()] = raw.decode("utf-8")
 
+    # La prueba cloud es un artefacto independiente del Gold analítico v2.
+    flow_manifest_raw = (ROOT / "tablero/data/aws-flow-manifest.json").read_bytes()
+    flow_manifest = json.loads(flow_manifest_raw)
+    flow_entry = flow_manifest.get("artifact", {})
+    flow_data_path = ROOT / "tablero/data" / flow_entry.get("file", "")
+    if (flow_manifest.get("evidence_type") != "kinesis_emr_spark_gold_snapshot"
+            or flow_entry.get("file") != "aws-flow-summary.json" or not flow_data_path.is_file()):
+        raise SystemExit("Falta la evidencia empaquetable del flujo AWS.")
+    flow_raw = flow_data_path.read_bytes()
+    if (len(flow_raw) != flow_entry.get("bytes") or sha256(flow_raw) != flow_entry.get("sha256")
+            or flow_manifest.get("source", {}).get("object_bytes") != len(flow_raw)
+            or flow_manifest.get("source", {}).get("object_sha256") != sha256(flow_raw)):
+        raise SystemExit("Integridad fallida: evidencia Gold del flujo AWS.")
+    flow_row = json.loads(flow_raw)
+    if (flow_entry.get("rows") != 1 or flow_row.get("stream") != flow_manifest.get("source", {}).get("run_id")
+            or flow_row.get("sha256") != flow_manifest.get("source", {}).get("input_events_sha256")):
+        raise SystemExit("La evidencia Gold no concuerda con su manifiesto de origen.")
+    files["aws-flow-manifest.json"] = flow_manifest_raw.decode("utf-8")
+    files["aws-flow-summary.json"] = flow_raw.decode("utf-8")
+
     html = (web / "index.html").read_text(encoding="utf-8")
     css = (web / "css/styles.css").read_text(encoding="utf-8")
     js_files = ["js/config.js", "js/data.js", "js/charts.js", "js/iso.js", "js/main.js"]
