@@ -41,6 +41,7 @@ La propuesta plantea Amazon S3 para archivos y resultados, Amazon Kinesis Data S
 - [x] Bloque 1 (Brian): demografía y ventas residenciales por estado, 2020–2025 (PR #13), visibles en el tablero.
 - [x] Bloque 2 (Christian): clima mensual estatal NOAA nClimDiv, 2020–2025 (PR #23), con gráficas y cobertura en el tablero.
 - [x] Bloque 3 (Diego; cerrado por Omar con Claude): modelo ML estatal y detector de anomalías ResStock ([documento](docs/modelo-ml-y-anomalias.md), PR #35). El RandomForest con ancla estacional **no demuestra mejora**: en el agregado de 2025 la Seasonal Naive tiene menor sMAPE (5.34 frente a 5.47). La variante con clima (5.40) es exploratoria. El detector encuentra el 100 % de las horas faltantes y el 45 % de las caídas, pero **no detecta aumentos** (1 de 60 en Colorado). Sus resultados están en las vistas Estimaciones y Meses atípicos (PR #37).
+- [x] Capa de servicio NoSQL en MongoDB (ampliación sugerida por la plantilla del proyecto): 20 tablas Gold verificadas por hash, una colección de documentos anidados por vivienda y un registro de cargas; 8 consultas de ejemplo y respaldo restaurable ([documentación](docs/mongodb-capa-servicio.md)). Local con Docker; el tablero no la consulta.
 - [ ] Procesar por Spark la selección final de 10,000 perfiles (**en curso**; al 2026-12-01 S3 registraba 11 de 50 lotes completos, 2,200 perfiles), ejecutar QC global y generar/publicar Silver y Gold de escala. La ingesta raw sí se completó; los resultados del dashboard versionado siguen basados en el piloto de 10 perfiles.
 - [x] Flujo de demostración AWS: Kinesis → Spark Structured Streaming en EMR sobre EC2 → S3 privado. Una muestra de 12 intervalos históricos produjo 12 eventos íntegros, procesados en Gold y preservados como evidencia. El stream y el clúster se cerraron al terminar; no es un servicio en vivo. EMR Serverless y CloudFront siguen bloqueados por permisos, por lo que no hay URL pública permanente.
 - [ ] Reproducir la razón Colorado/EIA de 87.16% desde su agregado fuente. No se presenta como precisión ni como resultado validado.
@@ -78,6 +79,7 @@ Después abre <http://localhost:8000/>. La interfaz no requiere instalación de 
 - [Plan operativo de desarrollo V2 y observaciones del profesor](docs/plan-operativo-desarrollo-v2.md)
 - [División del desarrollo en cuatro bloques y flujo de PR](docs/division-bloques-equipo-v2.md)
 - [Modelo ML estatal y anomalías ResStock (Bloque 3)](docs/modelo-ml-y-anomalias.md)
+- [Capa de servicio NoSQL con MongoDB](docs/mongodb-capa-servicio.md)
 - [Tareas para la revisión de avance del 17 de noviembre](docs/plan-avance-17-noviembre.md)
 - [Validación inicial de fuentes](docs/validacion-inicial-fuentes.md)
 - [Resultados de la primera muestra](docs/resultados-muestra-inicial.md)

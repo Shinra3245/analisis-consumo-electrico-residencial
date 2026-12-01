@@ -1,0 +1,20 @@
+# Capa de servicio (serving layer) NoSQL del proyecto: resultados Gold en MongoDB.
+# Uso: docker compose -f mongodb/docker-compose.yml up -d
+# Solo escucha en localhost; sin credenciales porque no se expone a la red.
+services:
+  mongodb:
+    image: mongo:7.0.14
+    container_name: consumo-electrico-mongodb
+    ports:
+      - "127.0.0.1:27018:27017"
+    volumes:
+      - consumo_mongodb_data:/data/db
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  consumo_mongodb_data:
