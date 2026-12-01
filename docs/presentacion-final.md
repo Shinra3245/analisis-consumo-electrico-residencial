@@ -60,16 +60,16 @@ El flujo funciona de extremo a extremo; es una ejecución finita y reproducible,
 **En pantalla**
 
 - 10,000 perfiles raw validados en S3: 350.4 millones de intervalos.
-- Procesamiento Spark por lotes de 200: ⟨lotes completos⟩ de 50.
-- Reconciliación global y Gold consolidado: ⟨estado final⟩.
+- Procesamiento Spark por lotes de 200: 11 de 50 lotes en el último corte documentado (2026-12-01).
+- Reconciliación global y Gold consolidado: pendientes; no se presentan como resultados terminados.
 
 **Cómo decirlo**
 
-“Descargamos y validamos los 10,000 perfiles. Los procesamos con Spark en lotes para no exceder los límites del laboratorio.” ⟨Completar con el resultado final de la corrida.⟩
+“La selección de 10,000 perfiles quedó almacenada y validada en S3 privado. El procesamiento Spark continúa por lotes; en el último corte documentado se habían completado 11 de 50. Aún falta la reconciliación global y el Gold consolidado.”
 
 **Conclusión**
 
-⟨Si la corrida no termina: “La ingesta a escala está completa; el procesamiento global queda como trabajo pendiente y no lo presentamos como hecho.”⟩
+El conteo de lotes debe actualizarse con la evidencia más reciente antes de presentar. No afirmar que los 10,000 perfiles ya fueron procesados hasta que la reconciliación global y el Gold consolidado estén verificados.
 
 ## Diapositiva 5 — Demografía y clima por estado (Bloques 1 y 2)
 
@@ -147,7 +147,7 @@ Los resultados son verificables por terceros, no solo capturas.
 - ResStock simula viviendas; no representa hogares reales.
 - Modelos evaluados en un solo año de prueba; sin pronóstico de 2026.
 - Learner Lab: sin CloudFront ni EMR Serverless; URL temporal, sin sitio público.
-- Pendiente: ⟨procesamiento global Scale-10k, si aplica⟩ y publicar en S3 los resultados del Bloque 3.
+- Pendiente: procesamiento global Scale-10k y publicación en S3 de los resultados del Bloque 3.
 
 **Cómo decirlo**
 
@@ -155,7 +155,7 @@ Los resultados son verificables por terceros, no solo capturas.
 
 **Conclusión**
 
-El sistema cumple la propuesta en arquitectura, integración y análisis, con resultados honestos sobre lo que funciona y lo que no.
+El sistema integra fuentes, análisis y un flujo AWS finito verificado. El procesamiento global Scale-10k y la publicación de los resultados del Bloque 3 siguen pendientes; se reportarán cuando estén reconciliados.
 
 ## Demostración sugerida (3–4 minutos)
 
