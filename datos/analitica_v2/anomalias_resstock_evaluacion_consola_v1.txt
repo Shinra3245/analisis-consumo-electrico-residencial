@@ -1,0 +1,26 @@
+Parametros calibrados en NY: {'z_up': 8.0, 'ratio_down': 0.3, 'min_run_hours': 3}
+
+Top 5 de la malla (calibracion, NY):
+ z_up  ratio_down  min_run_hours  recall  precision    f1  n_alerts
+    8         0.3              3   0.533      0.578 0.555       166
+    6         0.3              3   0.550      0.527 0.538       188
+    8         0.4              3   0.533      0.539 0.536       180
+    5         0.3              3   0.572      0.502 0.535       205
+    6         0.4              3   0.550      0.495 0.521       202
+
+== calibration (categoria all) ==
+     category  n_events  n_detected  recall  n_alerts  precision    f1
+      aumento        60          11   0.183      64.0      0.172 0.177
+        caida        60          25   0.417      42.0      0.595 0.490
+     faltante        60          60   1.000      60.0      1.000 1.000
+aumento+caida       120          36   0.300     106.0      0.340 0.319
+
+== evaluation (categoria all) ==
+     category  n_events  n_detected  recall  n_alerts  precision    f1
+      aumento        60           1   0.017      18.0      0.056 0.026
+        caida        60          27   0.450      55.0      0.509 0.478
+     faltante        60          60   1.000      60.0      1.000 1.000
+aumento+caida       120          28   0.233      73.0      0.397 0.294
+
+Candidatos observados sin etiqueta: {'calibration': {'aumento': 58, 'caida': 20, 'faltante': 0}, 'evaluation': {'aumento': 18, 'caida': 27, 'faltante': 0}}
+Salida: /tmp/claude-1000/wt-diego/datos/analitica_v2
