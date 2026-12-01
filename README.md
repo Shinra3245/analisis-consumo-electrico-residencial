@@ -34,11 +34,14 @@ La propuesta plantea Amazon S3 para archivos y resultados, Amazon Kinesis Data S
 - [x] Propuesta versión 2 aprobada por el profesor.
 - [x] Pipeline PySpark local ejecutado con 21 controles de calidad; lote exploratorio ampliado a 50 perfiles, con 1,752,000 intervalos verificados. Sus salidas ampliadas permanecen en `/tmp` y no se versionaron.
 - [x] Ingesta raw Scale-10k: 10,000 perfiles únicos validados y almacenados en S3 privado; la selección final v2 contiene 9,998 perfiles primarios y dos reemplazos. Spark/QC Silver/Gold sobre esos 10,000 aún no se ha ejecutado.
-- [x] Tablero web con seis vistas y 16 tablas Gold JSON revisadas por manifiesto. Incluye una evidencia aparte del resultado Gold real de Kinesis → Spark/EMR → S3, validada por tamaño y SHA-256.
-- [x] Análisis EIA reproducible: 43 candidatos estadísticos (no eventos confirmados), sensibilidad con inyecciones sintéticas y backtest de 24 meses (2024–2025). El mejor modelo tiene sMAPE mediana 5.71% frente a 7.05% de la baseline en 51 jurisdicciones; gana en 46. No es proyección futura.
+- [x] Tablero web con seis vistas y 20 tablas Gold JSON revisadas por manifiesto (16 de la release anterior y 4 del Bloque 3). Incluye una evidencia aparte del resultado Gold real de Kinesis → Spark/EMR → S3, validada por tamaño y SHA-256.
+- [x] Análisis exploratorio previo de EIA, separado del modelo estatal del Bloque 3: 43 candidatos estadísticos (no eventos confirmados), sensibilidad con inyecciones sintéticas y backtest de 24 meses (2024–2025). En ese análisis, el modelo tiene sMAPE mediana 5.71% frente a 7.05% de la baseline en 51 jurisdicciones; gana en 46. No es proyección futura.
 - [x] Patrones horarios del lote local de 50 perfiles convertidos a tiempo local por zona IANA; meses incompletos se identifican. Clima sigue separado y no se une al consumo.
 - [x] Release autónoma del tablero (11,622,048 bytes) publicada y verificada en S3 privado bajo `site/releases/v2-flow-proof-final-20261130/`; SHA-256 del HTML `5813790c…a8be987`, SSE-S3 y lectura de vuelta coincidente. Incluye las 16 tablas Gold del tablero y el snapshot verificable del flujo AWS. No ofrece URL pública permanente.
-- [ ] Procesar por Spark la selección final de 10,000 perfiles, ejecutar QC global y generar/publicar Silver y Gold de escala. La ingesta raw sí se completó; los resultados del dashboard versionado siguen basados en el piloto de 10 perfiles.
+- [x] Bloque 1 (Brian): demografía y ventas residenciales por estado, 2020–2025 (PR #13), visibles en el tablero.
+- [x] Bloque 2 (Christian): clima mensual estatal NOAA nClimDiv, 2020–2025 (PR #23), con gráficas y cobertura en el tablero.
+- [x] Bloque 3 (Diego; cerrado por Omar con Claude): modelo ML estatal y detector de anomalías ResStock ([documento](docs/modelo-ml-y-anomalias.md), PR #35). El RandomForest con ancla estacional **no demuestra mejora**: en el agregado de 2025 la Seasonal Naive tiene menor sMAPE (5.34 frente a 5.47). La variante con clima (5.40) es exploratoria. El detector encuentra el 100 % de las horas faltantes y el 45 % de las caídas, pero **no detecta aumentos** (1 de 60 en Colorado). Sus resultados están en las vistas Estimaciones y Meses atípicos (PR #37).
+- [ ] Procesar por Spark la selección final de 10,000 perfiles (**en curso**; al 2026-12-01 S3 registraba 11 de 50 lotes completos, 2,200 perfiles), ejecutar QC global y generar/publicar Silver y Gold de escala. La ingesta raw sí se completó; los resúmenes de consumo simulado ResStock del dashboard versionado siguen basados en el piloto de 10 perfiles.
 - [x] Flujo de demostración AWS: Kinesis → Spark Structured Streaming en EMR sobre EC2 → S3 privado. Una muestra de 12 intervalos históricos produjo 12 eventos íntegros, procesados en Gold y preservados como evidencia. El stream y el clúster se cerraron al terminar; no es un servicio en vivo. EMR Serverless y CloudFront siguen bloqueados por permisos, por lo que no hay URL pública permanente.
 - [ ] Reproducir la razón Colorado/EIA de 87.16% desde su agregado fuente. No se presenta como precisión ni como resultado validado.
 
@@ -52,7 +55,7 @@ Desde la raíz del repositorio, ejecuta:
 python3 -m http.server 8000 -d tablero
 ```
 
-Después abre <http://localhost:8000/>. La interfaz no requiere instalación de paquetes ni conexión a internet; las tablas y el manifiesto ya están en `tablero/data/v1/`.
+Después abre <http://localhost:8000/>. La interfaz no requiere instalación de paquetes ni conexión a internet; las tablas y el manifiesto ya están en `tablero/data/v2/` (la versión `v1` se conserva y se abre con `?data=data/v1/`).
 
 ## Equipo
 
@@ -74,6 +77,7 @@ Después abre <http://localhost:8000/>. La interfaz no requiere instalación de 
 - [Plan de implementación del bloque Omar](docs/plan-bloque-omar.md)
 - [Plan operativo de desarrollo V2 y observaciones del profesor](docs/plan-operativo-desarrollo-v2.md)
 - [División del desarrollo en cuatro bloques y flujo de PR](docs/division-bloques-equipo-v2.md)
+- [Modelo ML estatal y anomalías ResStock (Bloque 3)](docs/modelo-ml-y-anomalias.md)
 - [Tareas para la revisión de avance del 17 de noviembre](docs/plan-avance-17-noviembre.md)
 - [Validación inicial de fuentes](docs/validacion-inicial-fuentes.md)
 - [Resultados de la primera muestra](docs/resultados-muestra-inicial.md)
