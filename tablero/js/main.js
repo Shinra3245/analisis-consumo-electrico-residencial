@@ -767,18 +767,27 @@ function viewClima() {
         id: 'C1', q: 'Temperatura estimada en Colorado', accent: 'clim',
         body: slot((w) => lineChart({ width: w, series, xTicks: ticks, yLabel: 'Temperatura (°C)', xLabel: 'Día consultado', aria, yFmt: (v) => nf(v) })) + dataTable(['Ubicación', 'Fecha y hora (hora universal)', 'Temperatura (°C)'], rows.map((r) => [climatePlaceName(r.point_id), dateTimeLabel(r.timestamp_utc), +r.temperature_c]), 60),
         chips: chip('clim', ['°C', `${by.size} ubicaciones`, `${dateLabel(new Date(t0).toISOString())} – ${dateLabel(new Date(t0 + maxH * 36e5).toISOString())}`]),
-        limit: 'Estimación meteorológica; se presenta aparte porque aún no está vinculada con las viviendas.',
+        limit: 'Estimación meteorológica en dos puntos de Colorado.',
         more: esc(aria),
       }));
     }
   }
-  const all = rowsOf('gold_climate');
-  const days = all ? new Set(all.map((r) => r.timestamp_utc.slice(0, 10))).size : null;
-  out.push(card({
-    id: 'C2', q: '¿Cómo aporta contexto el clima?', accent: 'none',
-    body: empty('Se muestra por separado', `La muestra cubre ${days ? `${days} días` : '7 días'} en dos ubicaciones. No se combina con los perfiles de consumo.`),
-    more: 'Para comparar clima y electricidad se necesita una cobertura de fechas y ubicaciones compatible. Esta muestra todavía no permite esa comparación.',
-  }));
+  if (store.manifest?.tables?.gold_climate_resstock_hourly) {
+    const opts = { id: 'C2', q: 'Consumo simulado y temperatura en Colorado', accent: 'clim' };
+    const unavailable = needTables(['gold_climate_resstock_hourly'], 'comparación del piloto');
+    const rows = (rowsOf('gold_climate_resstock_hourly') || []).filter(r =>
+      (state.st === 'CO' || state.st === 'ALL') &&
+      r.timestamp_utc.slice(0, 10) >= state.startDate && r.timestamp_utc.slice(0, 10) <= state.endDate);
+    const columns = ['Hora (UTC)', 'Consumo medio (kWh)', 'Denver (°C)', 'Grand Junction (°C)'];
+    const body = rows.length
+      ? `<p class="sub">${rows.length} horas en común · ${rows[0].profiles} viviendas simuladas.</p>` +
+        dataTable(columns, rows.map(r => [dateTimeLabel(r.timestamp_utc), nf(r.mean_kwh, 4),
+          nf(r.denver_c, 1), nf(r.grand_junction_c, 1)]), rows.length)
+      : empty('Fuera de la cobertura del piloto', 'Selecciona Colorado y del 1 al 7 de enero de 2018.');
+    out.push(card({ ...opts, body: unavailable || body,
+      limit: 'ResStock y Open-Meteo. Las dos temperaturas son referencias regionales. La coincidencia horaria permite comparar, sin atribuir cambios de consumo al clima.',
+    }));
+  }
   return out.join('');
 }
 
@@ -887,7 +896,7 @@ function viewCalidad() {
     ['EIA · Energía de EE. UU.', 'Agencia federal que publica las ventas eléctricas de los hogares por estado y mes.', `${monthLabel(eiaPeriods[0] || '2018-01')} a ${monthLabel(eiaPeriods.at(-1) || '2026-08')} · ${nf(eiaRows.length)} datos estado-mes; ${nf(eiaFinal)} confirmados.`, 'Comparar cómo cambian las ventas con el tiempo.', 'https://www.eia.gov/electricity/data/eia861m/'],
     ['ResStock · viviendas simuladas', 'Colección de viviendas modeladas para estudiar su consumo; no son lecturas de medidores.', `2018 · ${rowsOf('gold_resstock_state_annual')?.length === 51 ? 'Resumen anual de los 50 estados y DC. ' : ''}Piloto de ${nf(resProfiles.length)} viviendas en ${resStatesList || 'Colorado y Nueva York'}.`, 'Explorar diferencias por tipo de vivienda y horario.', 'https://data.openei.org/submissions/4520'],
     ['Censo de EE. UU. + EIA', 'Población estimada por el Censo y ventas eléctricas residenciales de EIA.', `2020–2025 · ${nf(demoData.length)} datos anuales por estado.`, 'Comparar estados de distinto tamaño.', 'https://www.census.gov/data/datasets/time-series/demo/popest/2020s-state-total.html'],
-    ['Open-Meteo', 'Temperaturas históricas calculadas con modelos meteorológicos.', `${climateDays.length ? `${dateLabel(climateDays[0])} a ${dateLabel(climateDays.at(-1))}` : '1–7 ene 2018'} · ${nf(climateRows.length)} horas en ${climatePlaces || 'Denver y Grand Junction'}.`, 'Dar contexto climático; aún no se combina con la electricidad.', 'https://open-meteo.com/en/docs/historical-weather-api'],
+    ['Open-Meteo', 'Temperaturas históricas calculadas con modelos meteorológicos.', `${climateDays.length ? `${dateLabel(climateDays[0])} a ${dateLabel(climateDays.at(-1))}` : '1–7 ene 2018'} · ${nf(climateRows.length)} horas en ${climatePlaces || 'Denver y Grand Junction'}.`, 'Dar contexto climático al consumo simulado del piloto.', 'https://open-meteo.com/en/docs/historical-weather-api'],
     ['NOAA / Servicio Meteorológico', 'Mapa de condados usado para asignar la hora local; no aporta datos de consumo.', 'Referencia geográfica de Estados Unidos.', 'Interpretar correctamente los horarios de consumo.', 'https://www.weather.gov/gis/Counties'],
   ];
   const sourceCards = sources.map(([name, what, coverage, use, href]) => `<article class="source-card"><h4><a class="source-anchor" href="${href}" target="_blank" rel="noopener noreferrer">${esc(name)} <span aria-hidden="true">↗</span></a></h4><p>${esc(what)}</p><dl><div><dt>Datos disponibles</dt><dd>${esc(coverage)}</dd></div><div><dt>Para qué se usan</dt><dd>${esc(use)}</dd></div></dl></article>`).join('');

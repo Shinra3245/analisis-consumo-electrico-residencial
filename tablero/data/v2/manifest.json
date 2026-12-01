@@ -474,6 +474,15 @@
         "period"
       ],
       "source_sha256": "d2072235468de26779fbeaf53e371db4c5bc9dae4834c97c53df69cc7372d1f5"
+    },
+    "gold_climate_resstock_hourly": {
+      "file": "gold_climate_resstock_hourly.json",
+      "rows": 163,
+      "bytes": 23975,
+      "sha256": "a054b5d3ff4beeeb2a80f65aaf71c0ec4f0141a2b70011404fffafb25515b397",
+      "primary_key": [
+        "timestamp_utc"
+      ]
     }
   },
   "analytics": {

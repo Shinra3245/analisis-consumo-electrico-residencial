@@ -144,7 +144,7 @@ def validate_paths(input_dir: str, output_dir: str, overwrite: bool) -> Tuple[st
         if (
             manifest.get("schema_version") not in ("1.0", "2.0")
             or manifest.get("generator_script") != "scripts/generar_datos_tablero.py"
-            or actual_files not in (PREVIOUS_EXPECTED_FILES, EXPECTED_OUTPUT_FILES, EXPECTED_OUTPUT_FILES_V2, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json"}, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json", "gold_climate_noaa_monthly.json"})
+            or actual_files not in (PREVIOUS_EXPECTED_FILES, EXPECTED_OUTPUT_FILES, EXPECTED_OUTPUT_FILES_V2, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json"}, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json", "gold_climate_noaa_monthly.json"}, EXPECTED_OUTPUT_FILES_V2 | {"gold_resstock_state_annual.json", "gold_climate_noaa_monthly.json", "gold_climate_resstock_hourly.json"})
         ):
             raise ValueError(
                 "--overwrite solo reemplaza una exportación Gold reconocida sin archivos adicionales; "
@@ -216,6 +216,33 @@ def verify_demography_source(demografia_dir: str) -> Tuple[Dict[str, Any], List[
         })
 
     return meta, sources_inventory
+
+
+def generate_gold_climate_resstock(df_resstock, df_meta, climate_rows):
+    """Alinea el promedio horario de la muestra CO con temperaturas de referencia."""
+    profiles = set(df_meta.loc[df_meta["estado"] == "CO", "bldg_id"].astype(int))
+    pilot = df_resstock[df_resstock["bldg_id"].isin(profiles)].copy()
+    profiles.intersection_update(pilot["bldg_id"])
+    if not profiles:
+        return []
+    pilot["hour"] = (
+        pilot["timestamp_fin_local"] + pd.Timedelta(hours=5, minutes=-15)
+    ).dt.floor("h").dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+    per_profile = pilot.groupby(["hour", "bldg_id"])["electricidad_kwh"].agg(["sum", "count"])
+    per_hour = per_profile[per_profile["count"] == 4].groupby("hour")["sum"].agg(["mean", "count"])
+    temperatures = {}
+    for row in climate_rows:
+        temperatures.setdefault(row["timestamp_utc"], {})[row["point_id"]] = row["temperature_c"]
+    rows = []
+    for hour, points in sorted(temperatures.items()):
+        if hour not in per_hour.index or per_hour.loc[hour, "count"] != len(profiles):
+            continue
+        if not {"denver_co", "grand_junction_co"} <= points.keys():
+            continue
+        rows.append(dict(timestamp_utc=hour, profiles=len(profiles),
+                         mean_kwh=round(float(per_hour.loc[hour, "mean"]), 4),
+                         denver_c=points["denver_co"], grand_junction_c=points["grand_junction_co"]))
+    return rows
 
 
 def generate_gold_noaa_monthly():
@@ -1356,6 +1383,10 @@ def main() -> int:
             )
 
         if is_v2:
+            payloads["gold_climate_resstock_hourly"] = (
+                generate_gold_climate_resstock(df_resstock, df_meta, records_climate),
+                "gold_climate_resstock_hourly.json", ["timestamp_utc"]
+            )
             noaa_rows, noaa_digest = generate_gold_noaa_monthly()
             payloads["gold_climate_noaa_monthly"] = (
                 noaa_rows, "gold_climate_noaa_monthly.json", ["state_code", "period"]
