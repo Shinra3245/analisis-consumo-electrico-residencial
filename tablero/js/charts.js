@@ -15,19 +15,19 @@ export function niceTicks(min, max, n = 5) {
 const M = { l: 62, r: 14, t: 12, b: 38 };
 
 // series: [{name,color,dash,points:[{x,y,tip}], markers}]  xTicks: [{x,label}]
-export function lineChart({ width, height = 300, series, xTicks, xDomain, yLabel, xLabel, aria, yFmt = (v) => nf(v), zeroBase = false }) {
-  const w = Math.max(280, width), iw = w - M.l - M.r, ih = height - M.t - M.b;
+export function lineChart({ width, height = 300, series, xTicks, xDomain, yLabel, xLabel, aria, yFmt = (v) => nf(v), zeroBase = false, padding = M }) {
+  const w = Math.max(280, width), iw = w - padding.l - padding.r, ih = height - padding.t - padding.b;
   const all = series.flatMap((s) => s.points);
   if (!all.length) return '';
   let [x0, x1] = xDomain || [Math.min(...all.map((p) => p.x)), Math.max(...all.map((p) => p.x))];
   if (x1 === x0) x1 = x0 + 1;
   let y0 = zeroBase ? 0 : Math.min(...all.map((p) => p.y)), y1 = Math.max(...all.map((p) => p.y));
-  const yt = niceTicks(y0, y1, 5); y0 = Math.min(y0, yt[0]); y1 = yt[yt.length - 1];
-  const X = (x) => M.l + ((x - x0) / (x1 - x0)) * iw, Y = (y) => M.t + ih - ((y - y0) / (y1 - y0 || 1)) * ih;
+  const yt = niceTicks(y0, y1, 5); y0 = Math.min(y0, yt[0]); y1 = Math.max(y1, yt[yt.length - 1]);
+  const X = (x) => padding.l + ((x - x0) / (x1 - x0)) * iw, Y = (y) => padding.t + ih - ((y - y0) / (y1 - y0 || 1)) * ih;
   let g = '';
-  for (const t of yt) g += `<line class="grid" x1="${M.l}" x2="${w - M.r}" y1="${Y(t)}" y2="${Y(t)}"/><text class="tick" x="${M.l - 8}" y="${Y(t) + 4}" text-anchor="end">${esc(yFmt(t))}</text>`;
-  for (const t of xTicks) g += `<text class="tick" x="${X(t.x)}" y="${height - M.b + 18}" text-anchor="middle">${esc(t.label)}</text>`;
-  g += `<line class="axis" x1="${M.l}" x2="${w - M.r}" y1="${M.t + ih}" y2="${M.t + ih}"/>`;
+  for (const t of yt) g += `<line class="grid" x1="${padding.l}" x2="${w - padding.r}" y1="${Y(t)}" y2="${Y(t)}"/><text class="tick" x="${padding.l - 8}" y="${Y(t) + 4}" text-anchor="end">${esc(yFmt(t))}</text>`;
+  for (const t of xTicks) g += `<text class="tick" x="${X(t.x)}" y="${height - padding.b + 18}" text-anchor="middle">${esc(t.label)}</text>`;
+  g += `<line class="axis" x1="${padding.l}" x2="${w - padding.r}" y1="${padding.t + ih}" y2="${padding.t + ih}"/>`;
   for (const s of series) {
     const pts = [...s.points].sort((a, b) => a.x - b.x);
     // Un hueco (y nulo) corta la línea
@@ -40,8 +40,8 @@ export function lineChart({ width, height = 300, series, xTicks, xDomain, yLabel
     if (s.markers) for (const p of pts) if (p.y != null) g += `<circle class="pt" cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="3.5" fill="${s.color}"><title>${esc(p.tip || `${s.name}: ${yFmt(p.y)}`)}</title></circle>`;
     else if (pts.length < 400) for (const p of pts) if (p.y != null) g += `<circle class="pt hit" cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="5" fill="${s.color}"><title>${esc(p.tip || `${s.name}: ${yFmt(p.y)}`)}</title></circle>`;
   }
-  if (yLabel) g += `<text class="axl" transform="translate(14 ${M.t + ih / 2}) rotate(-90)" text-anchor="middle">${esc(yLabel)}</text>`;
-  if (xLabel) g += `<text class="axl" x="${M.l + iw / 2}" y="${height - 4}" text-anchor="middle">${esc(xLabel)}</text>`;
+  if (yLabel) g += `<text class="axl" transform="translate(14 ${padding.t + ih / 2}) rotate(-90)" text-anchor="middle">${esc(yLabel)}</text>`;
+  if (xLabel) g += `<text class="axl" x="${padding.l + iw / 2}" y="${height - 4}" text-anchor="middle">${esc(xLabel)}</text>`;
   return `<svg class="chart" viewBox="0 0 ${w} ${height}" role="img" aria-label="${esc(aria)}">${g}</svg>${legend(series)}`;
 }
 

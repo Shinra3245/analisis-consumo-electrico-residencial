@@ -710,3 +710,5 @@ details.more p { margin: 4px 0 0; line-height: 1.5; overflow-wrap: anywhere; }
 .period-calendar button:hover:not(:disabled) { border-color: #4166ab; }
 .period-calendar :focus-visible { outline: 3px solid #1a1a1a; outline-offset: 1px; }
 @media (max-width: 380px) { .period-calendar { padding: .7rem; } .cal-fields { grid-template-columns: 1fr; } .cal-arrow { display: none; } .calendar-days button { min-height: 2.2rem; } }
+
+.climate-chart-title { margin: .75rem 0 .25rem; font-size: .95rem; }

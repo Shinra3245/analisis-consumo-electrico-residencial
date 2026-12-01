@@ -740,15 +740,16 @@ function stateClimateCard() {
   if (!rows.length) return card({ ...opts, body: empty('Sin datos para este periodo', coverage
     ? `Cobertura NOAA para ${esc(jurisdictionName(state.st))}: ${climateRangeLabel(coverage)}.`
     : 'Esta serie no contiene registros para el estado seleccionado.') });
-  const monthlyChart = (label, color, value) => slot(width => {
+  const monthlyChart = (label, color, value) => `<section><h3 class="climate-chart-title">${esc(label)}</h3>` + slot(width => {
     const points = rows.map((r, x) => ({ x, y: value(r), tip: monthLabel(r.period) }))
       .filter(p => Number.isFinite(p.y))
       .map(p => ({ ...p, tip: `${p.tip} · ${nf(p.y, 1)}` }));
     const step = Math.ceil(rows.length / (width < 500 ? 4 : 8));
     const xTicks = rows.flatMap((r, x) => x % step === 0 ? [{ x, label: monthLabel(r.period) }] : []);
     return lineChart({ width, height: 230, series: [{ name: label, color, points }], xTicks,
-      xDomain: [0, Math.max(1, rows.length - 1)], yLabel: label, aria: `${label} por mes` });
-  });
+      xDomain: [0, Math.max(1, rows.length - 1)], aria: `${label} por mes`,
+      padding: { l: 88, r: 38, t: 16, b: 34 } });
+  }) + '</section>';
   const plots = '<div class="grid g2">' +
     monthlyChart('Temperatura media (°C)', '#b45f06', r => r.temperature_mean_c) +
     monthlyChart('Ventas residenciales (MWh)', '#2453c7', r => eiaIdx?.get(r.state_code)?.get(r.period)?.mwh) +
