@@ -37,6 +37,150 @@
       "max_features": 0.2
     }
   },
+  "features": {
+    "ml_calendario_lags": [
+      "mes",
+      "lag12_log",
+      "lag24_log",
+      "yoy_prev",
+      "ltm_growth",
+      "est_<estado> (one-hot, 51 columnas)"
+    ],
+    "ml_demografia": [
+      "mes",
+      "lag12_log",
+      "lag24_log",
+      "yoy_prev",
+      "ltm_growth",
+      "log_pop_prev",
+      "dens_prev",
+      "kwh_pc_prev",
+      "est_<estado> (one-hot, 51 columnas)"
+    ],
+    "ml_ancla": [
+      "mes",
+      "lag12_log",
+      "lag24_log",
+      "yoy_prev",
+      "ltm_growth",
+      "perfil",
+      "desv_prev",
+      "est_<estado> (one-hot, 51 columnas)"
+    ],
+    "ml_ancla_demografia": [
+      "mes",
+      "lag12_log",
+      "lag24_log",
+      "yoy_prev",
+      "ltm_growth",
+      "perfil",
+      "desv_prev",
+      "log_pop_prev",
+      "dens_prev",
+      "kwh_pc_prev",
+      "est_<estado> (one-hot, 51 columnas)"
+    ]
+  },
+  "features_usan_ancla_estacional": {
+    "ml_calendario_lags": false,
+    "ml_demografia": false,
+    "ml_ancla": true,
+    "ml_ancla_demografia": true
+  },
+  "cobertura": {
+    "estados": [
+      "AK",
+      "AL",
+      "AR",
+      "AZ",
+      "CA",
+      "CO",
+      "CT",
+      "DC",
+      "DE",
+      "FL",
+      "GA",
+      "HI",
+      "IA",
+      "ID",
+      "IL",
+      "IN",
+      "KS",
+      "KY",
+      "LA",
+      "MA",
+      "MD",
+      "ME",
+      "MI",
+      "MN",
+      "MO",
+      "MS",
+      "MT",
+      "NC",
+      "ND",
+      "NE",
+      "NH",
+      "NJ",
+      "NM",
+      "NV",
+      "NY",
+      "OH",
+      "OK",
+      "OR",
+      "PA",
+      "RI",
+      "SC",
+      "SD",
+      "TN",
+      "TX",
+      "UT",
+      "VA",
+      "VT",
+      "WA",
+      "WI",
+      "WV",
+      "WY"
+    ],
+    "n_estados": 51,
+    "eia_periodos": [
+      "2018-01",
+      "2025-12"
+    ],
+    "particiones": {
+      "prueba": {
+        "periodos": [
+          "2025-01",
+          "2025-12"
+        ],
+        "filas": 612,
+        "estados": 51
+      },
+      "validacion": {
+        "periodos": [
+          "2024-01",
+          "2024-12"
+        ],
+        "filas": 612,
+        "estados": 51
+      }
+    },
+    "entrenamiento": {
+      "validacion": {
+        "objetivos": [
+          2021,
+          2023
+        ],
+        "filas": 1836
+      },
+      "prueba": {
+        "objetivos": [
+          2021,
+          2024
+        ],
+        "filas": 2448
+      }
+    }
+  },
   "malla": [
     {
       "min_samples_leaf": 3,
@@ -107,7 +251,7 @@
       {
         "min_samples_leaf": 5,
         "max_features": 0.2,
-        "sMAPE_pooled_val": 5.935352711012074
+        "sMAPE_pooled_val": 5.935352711012076
       },
       {
         "min_samples_leaf": 5,
@@ -122,12 +266,12 @@
       {
         "min_samples_leaf": 10,
         "max_features": 0.2,
-        "sMAPE_pooled_val": 5.855163036488965
+        "sMAPE_pooled_val": 5.855163036488966
       },
       {
         "min_samples_leaf": 10,
         "max_features": 0.33,
-        "sMAPE_pooled_val": 5.844540824925789
+        "sMAPE_pooled_val": 5.844540824925788
       },
       {
         "min_samples_leaf": 10,
@@ -147,7 +291,7 @@
       {
         "min_samples_leaf": 20,
         "max_features": 0.6,
-        "sMAPE_pooled_val": 5.763380124633277
+        "sMAPE_pooled_val": 5.763380124633278
       }
     ],
     "ml_demografia": [
@@ -164,7 +308,7 @@
       {
         "min_samples_leaf": 3,
         "max_features": 0.6,
-        "sMAPE_pooled_val": 6.242902671549828
+        "sMAPE_pooled_val": 6.24290267154983
       },
       {
         "min_samples_leaf": 5,
@@ -174,7 +318,7 @@
       {
         "min_samples_leaf": 5,
         "max_features": 0.33,
-        "sMAPE_pooled_val": 6.052860158989373
+        "sMAPE_pooled_val": 6.052860158989374
       },
       {
         "min_samples_leaf": 5,
@@ -189,7 +333,7 @@
       {
         "min_samples_leaf": 10,
         "max_features": 0.33,
-        "sMAPE_pooled_val": 5.920487633645465
+        "sMAPE_pooled_val": 5.920487633645466
       },
       {
         "min_samples_leaf": 10,
@@ -216,12 +360,12 @@
       {
         "min_samples_leaf": 3,
         "max_features": 0.2,
-        "sMAPE_pooled_val": 5.43117544119481
+        "sMAPE_pooled_val": 5.431175441194812
       },
       {
         "min_samples_leaf": 3,
         "max_features": 0.33,
-        "sMAPE_pooled_val": 5.590900726568152
+        "sMAPE_pooled_val": 5.590900726568153
       },
       {
         "min_samples_leaf": 3,
@@ -236,12 +380,12 @@
       {
         "min_samples_leaf": 5,
         "max_features": 0.33,
-        "sMAPE_pooled_val": 5.4777761496859485
+        "sMAPE_pooled_val": 5.477776149685946
       },
       {
         "min_samples_leaf": 5,
         "max_features": 0.6,
-        "sMAPE_pooled_val": 5.665269964848917
+        "sMAPE_pooled_val": 5.665269964848916
       },
       {
         "min_samples_leaf": 10,
@@ -256,7 +400,7 @@
       {
         "min_samples_leaf": 10,
         "max_features": 0.6,
-        "sMAPE_pooled_val": 5.570552604769344
+        "sMAPE_pooled_val": 5.570552604769343
       },
       {
         "min_samples_leaf": 20,
@@ -266,12 +410,12 @@
       {
         "min_samples_leaf": 20,
         "max_features": 0.33,
-        "sMAPE_pooled_val": 5.188654905441325
+        "sMAPE_pooled_val": 5.188654905441326
       },
       {
         "min_samples_leaf": 20,
         "max_features": 0.6,
-        "sMAPE_pooled_val": 5.327331297127951
+        "sMAPE_pooled_val": 5.3273312971279525
       }
     ],
     "ml_ancla_demografia": [
@@ -333,7 +477,7 @@
       {
         "min_samples_leaf": 20,
         "max_features": 0.6,
-        "sMAPE_pooled_val": 5.518795621023577
+        "sMAPE_pooled_val": 5.518795621023578
       }
     ]
   },
@@ -360,14 +504,14 @@
           "sMAPE": 6.70787369727767
         },
         "loglin": {
-          "MAE": 125860.52960163618,
-          "RMSE": 221583.613825831,
-          "sMAPE": 5.209159850831538
+          "MAE": 125860.52960163627,
+          "RMSE": 221583.61382583133,
+          "sMAPE": 5.209159850831542
         },
         "ml_calendario_lags": {
           "MAE": 140596.84564215047,
           "RMSE": 264361.7641094874,
-          "sMAPE": 5.763380124633278
+          "sMAPE": 5.763380124633277
         },
         "ml_demografia": {
           "MAE": 140170.71778743184,
@@ -408,9 +552,9 @@
           "sMAPE": 5.336387381487001
         },
         "loglin": {
-          "MAE": 142721.3358449716,
-          "RMSE": 248266.23574467775,
-          "sMAPE": 5.61742908838346
+          "MAE": 142721.33584497147,
+          "RMSE": 248266.2357446778,
+          "sMAPE": 5.617429088383456
         },
         "ml_calendario_lags": {
           "MAE": 157739.52698041074,
@@ -435,7 +579,7 @@
       },
       "sMAPE_mediana_por_estado": {
         "naive": 5.33192173633301,
-        "loglin": 5.320826190933333,
+        "loglin": 5.320826190933302,
         "ml_calendario_lags": 5.754786364241823,
         "ml_demografia": 5.662636490908014,
         "ml_ancla": 5.209525750485352,
@@ -449,7 +593,7 @@
   },
   "advertencias": [
     "La poblacion usa un solo vintage del Censo (2025), con revisiones posteriores al origen.",
-    "Sin clima: se incorpora cuando exista la tabla estatal de NOAA.",
+    "Sin clima en esta ronda; la variante con clima es la ronda r2 (seccion 1.10).",
     "Una sola ventana de validacion de 12 meses y 3-4 anios de entrenamiento por estado.",
     "Backtest historico; no es una proyeccion futura."
   ]

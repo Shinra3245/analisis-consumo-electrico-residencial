@@ -12,6 +12,8 @@ Protocolo (ver docs/modelo-ml-y-anomalias.md, seccion 1; ronda 1 en 1.7):
 Uso:
   python scripts/modelo_ml_consumo_estatal.py                  # solo validacion 2024
   python scripts/modelo_ml_consumo_estatal.py --evaluar-test   # ademas, prueba 2025
+  python scripts/modelo_ml_consumo_estatal.py --clima datos/clima_estatal/noaa_state_climate_monthly_v1.csv \
+      --evaluar-test                                           # ronda r2: anade ml_ancla_clima (seccion 1.10)
 """
 import argparse
 import hashlib
@@ -31,7 +33,13 @@ RAIZ = Path(__file__).resolve().parent.parent
 EIA = RAIZ / "datos" / "eia_residencial_mensual.csv"
 DEMO = RAIZ / "datos" / "demografia_estatal" / "energy_demography_state_year_v1.csv"
 DEMO_MANIFEST = RAIZ / "datos" / "demografia_estatal" / "manifest.json"
+CLIMA_MANIFEST = RAIZ / "datos" / "clima_estatal" / "manifest.json"
 SALIDA = RAIZ / "datos" / "analitica_v2"
+COLS_CONTRATO_CLIMA = ["state_fips", "state_code", "period", "temperature_mean_c", "precipitation_mm", "hdd", "cdd",
+                       "climate_data_status", "climate_source", "climate_vintage", "source_version"]
+VARS_CLIMA = ["temperature_mean_c", "hdd", "cdd"]
+COLS_CLIMA = [f"norm_{v}" for v in VARS_CLIMA] + [f"anom12_{v}" for v in VARS_CLIMA]
+PRIMER_ANIO_CLIMA = 2020
 
 SEMILLA = 42
 PRIMER_ANIO_OBJETIVO = 2021   # lag24 y poblacion del anio previo (2020) disponibles
@@ -73,6 +81,42 @@ def cargar_demografia(ruta, ruta_manifest):
     if d.duplicated(["state_code", "year"]).any() or (d.eia_data_status != "Final").any():
         raise SystemExit("Demografia con duplicados o filas no Final")
     return d, m
+
+
+def cargar_clima(ruta, ruta_manifest):
+    """Tabla estatal mensual de clima (contrato de Christian), verificada contra su manifest."""
+    m = json.loads(Path(ruta_manifest).read_text(encoding="utf-8"))
+    real = sha256(ruta)
+    if real != m["output"]["sha256"]:
+        raise SystemExit(f"SHA-256 de {ruta} no coincide con su manifest ({real})")
+    c = pd.read_csv(ruta, dtype={"state_fips": str, "period": str})
+    if list(c.columns) != COLS_CONTRATO_CLIMA:
+        raise SystemExit(f"Clima: esquema distinto del contrato: {list(c.columns)}")
+    if c.duplicated(["state_code", "period"]).any():
+        raise SystemExit("Clima con claves (state_code, period) duplicadas")
+    if not c.period.str.fullmatch(r"\d{4}-\d{2}").all():
+        raise SystemExit("Clima: period debe tener formato YYYY-MM")
+    c["anio"] = c.period.str[:4].astype(int)
+    c["mes"] = c.period.str[5:].astype(int)
+    return c, m
+
+
+def agregar_clima(df, clima, ultimo_anio):
+    """Normales por estado y mes con los anios de clima PRIMER_ANIO_CLIMA..ultimo_anio (entrenamiento)
+    y anomalia del mes t-12 respecto de esa normal. Nunca usa clima del anio objetivo."""
+    if clima is None:
+        return df
+    if (df.anio - 1 > ultimo_anio).any():
+        raise SystemExit("agregar_clima: el mes t-12 de alguna fila es posterior al periodo de las normales")
+    ent = clima[clima.anio.between(PRIMER_ANIO_CLIMA, ultimo_anio)]
+    norm = ent.groupby(["state_code", "mes"])[VARS_CLIMA].mean()
+    norm.columns = [f"norm_{v}" for v in VARS_CLIMA]
+    prev = clima.assign(anio=clima.anio + 1).set_index(["state_code", "anio", "mes"])[VARS_CLIMA]
+    out = df.merge(norm, left_on=["estado", "mes"], right_index=True, how="left")
+    out = out.merge(prev.add_prefix("prev_"), left_on=["estado", "anio", "mes"], right_index=True, how="left")
+    for v in VARS_CLIMA:
+        out[f"anom12_{v}"] = out[f"prev_{v}"] - out[f"norm_{v}"]
+    return out.drop(columns=[f"prev_{v}" for v in VARS_CLIMA])
 
 
 def construir_filas(p, demo, anio):
@@ -122,9 +166,10 @@ def ajustar_predecir(tr, te, cols, usa_ancla, estados, params):
     return np.exp(te.ancla.values + pred) if usa_ancla else te.y_lag12.values * np.exp(pred)
 
 
-def filas_entrenamiento(p, demo, hasta_anio):
-    return pd.concat([construir_filas(p, demo, a) for a in range(PRIMER_ANIO_OBJETIVO, hasta_anio + 1)],
-                     ignore_index=True)
+def filas_entrenamiento(p, demo, hasta_anio, clima=None):
+    df = pd.concat([construir_filas(p, demo, a) for a in range(PRIMER_ANIO_OBJETIVO, hasta_anio + 1)],
+                   ignore_index=True)
+    return agregar_clima(df, clima, hasta_anio)
 
 
 def baselines(p, anio):
@@ -141,9 +186,9 @@ def baselines(p, anio):
     return pd.DataFrame(filas)
 
 
-def predecir_anio(p, demo, anio, estados, params_por_grupo, particion):
-    tr = filas_entrenamiento(p, demo, anio - 1)
-    te = construir_filas(p, demo, anio)
+def predecir_anio(p, demo, anio, estados, params_por_grupo, particion, clima=None):
+    tr = filas_entrenamiento(p, demo, anio - 1, clima)
+    te = agregar_clima(construir_filas(p, demo, anio), clima, anio - 1)
     salida = te[["estado", "period", "y_obs"]].rename(columns={"y_obs": "observado_mwh"}).copy()
     for g, (cols, usa_ancla) in GRUPOS.items():
         salida[f"{g}_mwh"] = ajustar_predecir(tr, te, cols, usa_ancla, estados, params_por_grupo[g])
@@ -155,9 +200,9 @@ def predecir_anio(p, demo, anio, estados, params_por_grupo, particion):
     return salida.drop(columns="y_base"), len(tr)
 
 
-def seleccionar_hiperparametros(p, demo, estados):
-    tr = filas_entrenamiento(p, demo, ANIO_VAL - 1)
-    va = construir_filas(p, demo, ANIO_VAL)
+def seleccionar_hiperparametros(p, demo, estados, clima=None):
+    tr = filas_entrenamiento(p, demo, ANIO_VAL - 1, clima)
+    va = agregar_clima(construir_filas(p, demo, ANIO_VAL), clima, ANIO_VAL - 1)
     elegidos, registro = {}, {}
     for g, (cols, usa_ancla) in GRUPOS.items():
         pruebas = []
@@ -199,6 +244,9 @@ def main(argv=None):
     ap.add_argument("--eia", default=str(EIA))
     ap.add_argument("--demografia", default=str(DEMO))
     ap.add_argument("--demografia-manifest", default=str(DEMO_MANIFEST))
+    ap.add_argument("--clima", default=None,
+                    help="Tabla estatal mensual de clima; activa la variante ml_ancla_clima (ronda r2, seccion 1.10).")
+    ap.add_argument("--clima-manifest", default=str(CLIMA_MANIFEST))
     ap.add_argument("--salida", default=str(SALIDA))
     ap.add_argument("--evaluar-test", action="store_true",
                     help="Ademas de la validacion 2024, evalua la prueba final 2025 (usar una sola vez).")
@@ -212,11 +260,19 @@ def main(argv=None):
     if p.index.max() < pd.Period(f"{ANIO_TEST}-12", "M"):
         raise SystemExit("La serie EIA Final no llega a 2025-12")
 
-    params, registro = seleccionar_hiperparametros(p, demo, estados)
-    pred_val, n_tr_val = predecir_anio(p, demo, ANIO_VAL, estados, params, "validacion")
+    global SUFIJO, MODELOS
+    clima, man_clima = (None, None)
+    if a.clima:
+        clima, man_clima = cargar_clima(a.clima, a.clima_manifest)
+        GRUPOS["ml_ancla_clima"] = (COLS_CAL + COLS_ANCLA + COLS_CLIMA, True)
+        SUFIJO = "r2"
+        MODELOS = ["naive_mwh", "loglin_mwh"] + [f"{g}_mwh" for g in GRUPOS]
+
+    params, registro = seleccionar_hiperparametros(p, demo, estados, clima)
+    pred_val, n_tr_val = predecir_anio(p, demo, ANIO_VAL, estados, params, "validacion", clima)
     partes, n_tr_test = [pred_val], None
     if a.evaluar_test:
-        pred_test, n_tr_test = predecir_anio(p, demo, ANIO_TEST, estados, params, "prueba")
+        pred_test, n_tr_test = predecir_anio(p, demo, ANIO_TEST, estados, params, "prueba", clima)
         partes.append(pred_test)
     pred = pd.concat(partes, ignore_index=True)
     tabla = tabla_metricas(pred)
@@ -233,26 +289,44 @@ def main(argv=None):
         "baselines_entrenamiento_desde": str(p.index.min()),
         "semilla": SEMILLA, "n_arboles": N_ARBOLES,
         "hiperparametros_elegidos_en_validacion": params,
+        "features": {g: cols + ["est_<estado> (one-hot, 51 columnas)"] for g, (cols, _) in GRUPOS.items()},
+        "features_usan_ancla_estacional": {g: usa for g, (_, usa) in GRUPOS.items()},
+        "cobertura": {
+            "estados": estados, "n_estados": len(estados),
+            "eia_periodos": [str(p.index.min()), str(p.index.max())],
+            "particiones": {part: {"periodos": [g.period.min(), g.period.max()], "filas": int(len(g)),
+                                   "estados": int(g.estado.nunique())} for part, g in pred.groupby("particion")},
+            "entrenamiento": {"validacion": {"objetivos": [PRIMER_ANIO_OBJETIVO, ANIO_VAL - 1], "filas": n_tr_val},
+                              "prueba": {"objetivos": [PRIMER_ANIO_OBJETIVO, ANIO_TEST - 1], "filas": n_tr_test}}},
         "malla": MALLA, "malla_validacion_sMAPE_pooled": registro,
         "test_evaluado": bool(a.evaluar_test),
         "entradas": {
             "eia_sha256": sha256(a.eia),
             "eia_sha256_coincide_con_manifest_demografia": sha256(a.eia) == man["sources"]["electricity"]["sha256"],
-            "demografia_sha256": sha256(a.demografia), "demografia_source_version": man["source_version"]},
+            "demografia_sha256": sha256(a.demografia), "demografia_source_version": man["source_version"],
+            **({"clima_sha256": sha256(a.clima), "clima_dataset": man_clima["dataset"],
+                "clima_source_version": man_clima["source"]["source_version"],
+                "clima_vintage": man_clima["source"]["climate_vintage"],
+                "clima_normales": "media por estado y mes, anios 2020..ultimo anio objetivo de entrenamiento",
+                "clima_faltantes": "DC sin clima; AK y HI sin HDD/CDD; NaN nativo del RandomForest, sin imputar"}
+               if clima is not None else {})},
         "versiones": {"pandas": pd.__version__, "numpy": np.__version__, "scikit-learn": sklearn.__version__},
         "resultados": {part: resumen_particion(pred, tabla, part) for part in pred.particion.unique()},
         "advertencias": [
             "La poblacion usa un solo vintage del Censo (2025), con revisiones posteriores al origen.",
-            "Sin clima: se incorpora cuando exista la tabla estatal de NOAA.",
+            ("Clima solo en ml_ancla_clima (normales de entrenamiento y anomalia de t-12); su prueba 2025 es "
+             "exploratoria porque 2025 ya fue observado por las variantes r1 (seccion 1.10)."
+             if clima is not None else "Sin clima en esta ronda; la variante con clima es la ronda r2 (seccion 1.10)."),
             "Una sola ventana de validacion de 12 meses y 3-4 anios de entrenamiento por estado.",
             "Backtest historico; no es una proyeccion futura."],
     }
     salida = Path(a.salida)
     salida.mkdir(parents=True, exist_ok=True)
     pred.sort_values(["particion", "estado", "period"]).to_csv(
-        salida / f"ml_predicciones_estatales_{SUFIJO}.csv", index=False, float_format="%.4f")
-    tabla.to_csv(salida / f"ml_metricas_por_estado_{SUFIJO}.csv", index=False, float_format="%.6f")
-    (salida / f"ml_resumen_{SUFIJO}.json").write_text(json.dumps(resumen, indent=2, ensure_ascii=False), encoding="utf-8")
+        salida / f"ml_predicciones_estatales_{SUFIJO}.csv", index=False, float_format="%.4f", lineterminator="\n")
+    tabla.to_csv(salida / f"ml_metricas_por_estado_{SUFIJO}.csv", index=False, float_format="%.6f", lineterminator="\n")
+    with open(salida / f"ml_resumen_{SUFIJO}.json", "w", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(resumen, indent=2, ensure_ascii=False))
 
     for part, r in resumen["resultados"].items():
         print(f"\n== {part} ({r['filas']} filas, {r['estados']} estados) ==")
