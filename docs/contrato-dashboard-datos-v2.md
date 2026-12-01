@@ -142,3 +142,17 @@ Las temporadas se agrupan por mes (dic–feb, mar–may, jun–ago y sep–nov).
 En **Calidad de datos → Reproducción histórica**, el navegador procesa cada segundo un día civil completo de los cinco perfiles simulados de Colorado. Conserva la fecha de origen y actualiza el conteo de intervalos y el consumo acumulado a partir de los agregados diarios de Gold. Un aviso de prueba indica que el total diario supera en 50 % el promedio de los siete días previos. Los controles permiten iniciar, pausar, continuar y reiniciar.
 
 La tarjeta **Demanda horaria de la red · PJM** usa una muestra independiente de 168 horas consecutivas de EIA-930, del 2 al 8 de enero de 2025 en UTC. La demanda se expresa en MW y corresponde a todos los sectores de la zona eléctrica PJM. Para reproducir la muestra, descargar el CSV semestral cuyo enlace aparece en `scripts/preparar_demanda_horaria_eia.py` y ejecutar `python scripts/preparar_demanda_horaria_eia.py <csv> datos/eia930_pjm_muestra.json`. [Documentación de EIA-930](https://www.eia.gov/electricity/930-content/about.html)
+
+### Bloque 3: modelo ML estatal y anomalías ResStock
+
+Cuatro tablas que exporta `scripts/exportar_bloque3_tablero.py` desde `datos/analitica_v2/` (ver `docs/modelo-ml-y-anomalias.md`). `scripts/generar_datos_tablero.py` las incluye en cada regeneración de v2, con los mismos bytes. El manifest registra el SHA-256 de cada fuente y un bloque `block3_analytics` con conclusiones y parámetros. `python scripts/exportar_bloque3_tablero.py --check` falla si el tablero no coincide con las salidas versionadas.
+
+| Archivo | Clave primaria | Filas | Bytes | SHA-256 | Fuente |
+|---|---|---:|---:|---|---|
+| `gold_ml_state_forecast.json` | `(partition, state_code, period)` | 1,224 | 299,516 | `5921133d4d2216582084ae79d351b1d89461d211b24b46226eaa1a6047a138ea` | `datos/analitica_v2/ml_predicciones_estatales_r2.csv` |
+| `gold_ml_state_metrics.json` | `(partition, state_code)` | 102 | 36,082 | `7a86a1bde43e7c40f551f37b56cfb73d013956530cc9f6b5c1c8a72d0a2a4821` | `datos/analitica_v2/ml_metricas_por_estado_r2.csv` |
+| `gold_resstock_anomaly_metrics.json` | `(eval_set, category, magnitude)` | 26 | 7,102 | `f554fabdc46f688038d2905a6ed8674a2ced1f39396f6d2b71428c1e79439748` | `datos/analitica_v2/anomalias_resstock_metricas_v1.csv` |
+| `gold_resstock_anomaly_cases.json` | `(case_id)` | 483 | 240,194 | `673e8e1812b1627d5aa7ca42ffb75bc40c5604d18c2c2ee1d65bdd07133ff781` | `datos/analitica_v2/anomalias_resstock_casos_v1.csv` |
+
+- **Estimaciones (E5–E8):** backtest con origen móvil; validación 2024 y prueba 2025. Se muestran las dos baselines, el modelo primario (`ml_primary` = `ml_ancla`) y la variante con clima (`ml_climate`), rotulada como exploratoria. La vista declara que no hay mejora demostrada.
+- **Meses atípicos (A5–A9):** evaluación con eventos sintéticos (calibración en NY, evaluación en CO) y avisos sin etiqueta sobre los datos originales, que no son fallas. Las tablas anteriores `gold_anomaly_*` y `gold_forecast_*` (analítica EIA previa) se conservan sin cambios.
