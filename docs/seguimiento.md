@@ -36,6 +36,16 @@ Cada actualización debe indicar:
 
 Los estados sugeridos son `Pendiente`, `En curso`, `En revisión`, `Completado` y `Bloqueado`. Usar `Completado` solo cuando exista evidencia revisable.
 
+## Punto 1 de la propuesta · cobertura estatal
+
+| Punto | Estado | Qué se ha cumplido y qué falta |
+|---|---|---|
+| Mostrar el consumo eléctrico residencial por estado | ✅ Cerrado en el tablero local | En Resumen se pueden consultar las ventas oficiales EIA y la estimación anual ResStock para los 50 estados y DC. Se verificaron las 51 selecciones en Chrome para enero–diciembre de 2018. La publicación de esta actualización en S3 corresponde al despliegue. |
+
+El resumen utiliza los resultados anuales de 549,971 modelos exitosos del escenario base ResStock AMY 2018 de NREL. Por estado se calcula el total en MWh sumando los kWh anuales de cada modelo multiplicados por su peso y dividiendo entre 1,000. Para calcular la media por vivienda se divide la suma ponderada en kWh entre la suma de los pesos. Los perfiles horarios del piloto y los 10,000 archivos de intervalos almacenados en S3 tienen un alcance distinto.
+
+Para reproducir el cálculo, descargar el Parquet indicado en el campo `source` de [la fuente registrada](../datos/resstock_estatal_2018.json), comprobar su SHA-256 y ejecutar `python scripts/resumen_resstock_estatal.py upgrade0.parquet resumen.json`. El [contrato del tablero](contrato-dashboard-datos-v2.md) identifica la tabla publicada. Para verificarla en pantalla, abrir **Resumen → Filtros**, elegir un estado y seleccionar enero a diciembre de 2018. Las ventas EIA corresponden a la suma de los doce meses publicados y el consumo modelado al año completo.
+
 ## Registro de decisiones
 
 Para decisiones importantes, anotar fecha, pregunta, alternativas consideradas, decisión, razón, impacto y responsables. Cambios a la propuesta aprobada deben quedar explicados y, si afectan el compromiso académico, consultarse con el profesor.

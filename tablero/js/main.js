@@ -141,6 +141,7 @@ function dataTable(head, rows, max = 80) {
 const card = ({ id, q, accent = 'none', body, chips = '', limit = '', more = '', cls = '' }) => `<section class="card accent-${accent} ${cls}" ${id ? `aria-labelledby="h-${id}"` : ''}><header class="card-h"><h2 id="h-${id}">${esc(q)}</h2></header><div class="card-b">${body}</div>${limit ? `<p class="limit"><span class="limit-i" aria-hidden="true">i</span><span>${limit}</span></p>` : ''}${more ? `<details class="more"><summary>Más detalle</summary><p>${more}</p></details>` : ''}${chips ? `<div class="chips" aria-label="Fuente y unidades">${chips}</div>` : ''}</section>`;
 const empty = (title, text, extra = '', err = false) => `<div class="empty ${err ? 'err' : ''}" role="status"><strong>${esc(title)}</strong>${text}${extra}</div>`;
 const DATA_LABELS = {
+  gold_resstock_state_annual: 'Consumo anual modelado por estado',
   gold_eia_monthly: 'Ventas mensuales de electricidad', gold_resstock_monthly: 'Consumo mensual de viviendas simuladas',
   gold_resstock_pattern: 'Horarios de viviendas simuladas', gold_resstock_pattern_aggregate: 'Resumen de horarios simulados',
   gold_resstock_profile_summary: 'Resumen de viviendas simuladas', gold_climate: 'Temperaturas consultadas',
@@ -171,6 +172,23 @@ const noResState = () => empty(`No hay viviendas simuladas para ${state.st === '
 
 /* ---------- Selector visual de tipo de vivienda ---------- */
 /* ---------- Resumen ---------- */
+function stateAnnualCard() {
+  const title = 'Consumo residencial modelado por estado';
+  const opts = { id: 'res-annual', q: title, accent: 'res' };
+  const unavailable = needTables(['gold_resstock_state_annual'], title);
+  if (unavailable) return card({ ...opts, body: unavailable });
+  if (state.from > '2018-12' || state.to < '2018-01')
+    return card({ ...opts, body: empty('2018 queda fuera del periodo elegido', 'Incluye 2018 para consultar el resumen anual.') });
+  const rows = rowsOf('gold_resstock_state_annual');
+  const row = rows.find(r => r.state_code === state.st);
+  const body = row
+    ? `<strong>${esc(jurisdictionName(row.state_code))} · ${nf(row.total_mwh)} MWh</strong>
+       <p>${nf(row.mean_kwh)} kWh por vivienda al año · ${nf(row.models)} modelos.</p>
+       <p>${row.housing_types.map(t => esc(housingTypeName(t))).join(' · ')}</p>`
+    : dataTable(['Estado o distrito', 'Total modelado (MWh)', 'Media por vivienda (kWh)'],
+        rows.map(r => [jurisdictionName(r.state_code), r.total_mwh, r.mean_kwh]));
+  return card({ ...opts, body, limit: 'ResStock · año completo 2018 · todos los tipos de vivienda. Estimación ponderada del parque residencial.' });
+}
 function viewResumen() {
   const showAll = state.source === 'ALL';
   const out = [];
@@ -182,8 +200,8 @@ function viewResumen() {
        <p class="sub">Vivienda <strong>modelada</strong> (${esc(p.source_year)}), no una casa real medida.</p>
        <dl class="kv"><div><dt>Al año</dt><dd>${nf(p.annual_kwh)} <small>kWh</small></dd></div><div><dt>Por hora, en promedio</dt><dd>${nf(p.mean_hour_kwh, 2)} <small>kWh</small></dd></div><div><dt>Pico en una hora</dt><dd>${nf(p.peak_hour_kwh, 2)} <small>kWh</small></dd></div></dl>
        <div class="chips">${chip('res', ['kWh', `${p.source_year}`, '1 vivienda simulada'])}</div>`
-    : `<p class="eyebrow">Ilustración de referencia</p><h2 class="hero-t">No hay viviendas simuladas para este filtro</h2>
-       <p class="sub">${statusOf('gold_resstock_profile_summary') === 'ok' ? `Las simulaciones solo cubren ${esc(resStates().map(jurisdictionName).join(' y '))}. ` : 'La tabla de viviendas simuladas aún no está disponible. '}La ilustración no muestra cifras.</p>`;
+    : `<p class="eyebrow">Ilustración de referencia</p><h2 class="hero-t">Sin perfil individual del piloto para este filtro</h2>
+       <p class="sub">${statusOf('gold_resstock_profile_summary') === 'ok' ? `Los perfiles individuales cubren ${esc(resStates().map(jurisdictionName).join(' y '))}. ` : 'La tabla de viviendas simuladas aún no está disponible. '}La ilustración no muestra cifras.</p>`;
   out.push(`<section class="card hero" aria-label="Tipo de vivienda"><div class="iso-wrap">${isoHouse(ht)}<p class="iso-cap">Ilustración de referencia.</p></div><div class="meta">${heroMeta}</div></section>`);
 
   const cards = [];
@@ -214,12 +232,13 @@ function viewResumen() {
     }
   }
   if (showAll || state.source === 'res') {
+    if (store.manifest?.tables?.gold_resstock_state_annual) cards.push(stateAnnualCard());
     const e = needTables(['gold_resstock_profile_summary'], 'perfiles ResStock');
-    if (e) cards.push(card({ id: 'R1c', q: 'Viviendas simuladas disponibles', accent: 'res', body: e }));
+    if (e) cards.push(card({ id: 'R1c', q: 'Perfiles individuales del piloto', accent: 'res', body: e }));
     else {
       const total = rowsOf('gold_resstock_profile_summary').length, ps = profiles();
       cards.push(card({
-        id: 'R1c', q: 'Viviendas simuladas disponibles', accent: 'res',
+        id: 'R1c', q: 'Perfiles individuales del piloto', accent: 'res',
         body: `<div class="big">${nf(ps.length)}<span class="unit">de ${nf(total)} viviendas</span></div><p class="sub">${esc(state.st === 'ALL' ? 'Estados incluidos' : jurisdictionName(state.st))}${state.type === 'ALL' ? '' : ` · ${esc(housingTypeName(state.type))}`}</p>`,
         chips: `<span class="chip res"><i></i><b>ResStock · 2018</b> · ${esc(resStates().map(jurisdictionName).join(' y '))}</span>`, limit: 'Muestra simulada; no representa al estado ni al país.',
       }));
@@ -815,7 +834,7 @@ function viewCalidad() {
   const demoData = rowsOf('gold_demography_state_year') || [];
   const sources = [
     ['EIA · Energía de EE. UU.', 'Agencia federal que publica las ventas eléctricas de los hogares por estado y mes.', `${monthLabel(eiaPeriods[0] || '2018-01')} a ${monthLabel(eiaPeriods.at(-1) || '2026-08')} · ${nf(eiaRows.length)} datos estado-mes; ${nf(eiaFinal)} confirmados.`, 'Comparar cómo cambian las ventas con el tiempo.', 'https://www.eia.gov/electricity/data/eia861m/'],
-    ['ResStock · viviendas simuladas', 'Colección de viviendas modeladas para estudiar su consumo; no son lecturas de medidores.', `2018 · ${nf(resProfiles.length)} viviendas en ${resStatesList || 'Colorado y Nueva York'}.`, 'Explorar diferencias por tipo de vivienda y horario.', 'https://data.openei.org/submissions/4520'],
+    ['ResStock · viviendas simuladas', 'Colección de viviendas modeladas para estudiar su consumo; no son lecturas de medidores.', `2018 · ${rowsOf('gold_resstock_state_annual')?.length === 51 ? 'Resumen anual de los 50 estados y DC. ' : ''}Piloto de ${nf(resProfiles.length)} viviendas en ${resStatesList || 'Colorado y Nueva York'}.`, 'Explorar diferencias por tipo de vivienda y horario.', 'https://data.openei.org/submissions/4520'],
     ['Censo de EE. UU. + EIA', 'Población estimada por el Censo y ventas eléctricas residenciales de EIA.', `2020–2025 · ${nf(demoData.length)} datos anuales por estado.`, 'Comparar estados de distinto tamaño.', 'https://www.census.gov/data/datasets/time-series/demo/popest/2020s-state-total.html'],
     ['Open-Meteo', 'Temperaturas históricas calculadas con modelos meteorológicos.', `${climateDays.length ? `${dateLabel(climateDays[0])} a ${dateLabel(climateDays.at(-1))}` : '1–7 ene 2018'} · ${nf(climateRows.length)} horas en ${climatePlaces || 'Denver y Grand Junction'}.`, 'Dar contexto climático; aún no se combina con la electricidad.', 'https://open-meteo.com/en/docs/historical-weather-api'],
     ['NOAA / Servicio Meteorológico', 'Mapa de condados usado para asignar la hora local; no aporta datos de consumo.', 'Referencia geográfica de Estados Unidos.', 'Interpretar correctamente los horarios de consumo.', 'https://www.weather.gov/gis/Counties'],
@@ -871,9 +890,9 @@ function renderFilters() {
   if (!state.from) { state.from = lo; state.to = hi; }
   const months = []; for (let [y, m] = lo.split('-').map(Number); `${y}-${String(m).padStart(2, '0')}` <= hi; m === 12 ? (y++, m = 1) : m++) months.push(`${y}-${String(m).padStart(2, '0')}`);
   const sel = (id, opts, val, r, extra = '') => `<select id="${id}" ${r.on ? '' : 'disabled'} ${r.on ? '' : `aria-describedby="why-${id}"`} ${extra}>${opts.map(([v, l, d]) => `<option value="${esc(v)}" ${String(v) === String(val) ? 'selected' : ''} ${d ? 'disabled' : ''}>${esc(l)}</option>`).join('')}</select>`;
-  const sts = [['ALL', 'Todo EE. UU. (50 estados + DC)'], ...eiaStates().map((s) => [s, `${jurisdictionName(s)}${resStates().includes(s) ? ' · viviendas simuladas' : ''}`])];
+  const sts = [['ALL', 'Todo EE. UU. (50 estados + DC)'], ...eiaStates().map((s) => [s, `${jurisdictionName(s)}${resStates().includes(s) ? ' · perfiles individuales' : ''}`])];
   if (sts.length === 1) for (const s of ['CO', 'NY']) sts.push([s, s]);
-  const stWhy = !R.st.on ? R.st.why : ((w) => (w === 'patrones' || w === 'clima' || w === 'resumen') ? `Viviendas simuladas: ${resStates().map(jurisdictionName).join(' y ') || '—'} · temperatura: Colorado.` : 'Elige un estado o todo EE. UU.')(state.view);
+  const stWhy = !R.st.on ? R.st.why : ((w) => (w === 'patrones' || w === 'clima' || w === 'resumen') ? `Perfiles individuales: ${resStates().map(jurisdictionName).join(' y ') || '—'} · temperatura: Colorado.` : 'Elige un estado o todo EE. UU.')(state.view);
   const types = resTypes();
   const typeWhy = R.type.on ? (statusOf('gold_resstock_profile_summary') === 'ok' ? 'Solo cambia las viviendas simuladas.' : 'Esperando la tabla de viviendas simuladas.') : R.type.why;
   const ps = profiles(), cp = currentProfile();

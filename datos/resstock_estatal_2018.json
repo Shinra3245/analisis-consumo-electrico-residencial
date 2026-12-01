@@ -1,0 +1,719 @@
+{
+  "source": "https://oedi-data-lake.s3.amazonaws.com/nrel-pds-building-stock/end-use-load-profiles-for-us-building-stock/2025/resstock_amy2018_release_1/metadata_and_annual_results/national/full/parquet/upgrade0.parquet",
+  "sha256": "83a288b30b5a83d0b5aded3102acae052c554c587cdb5f7293816325b9a48e06",
+  "rows": [
+    {
+      "state_code": "AK",
+      "year": 2018,
+      "models": 1255,
+      "total_mwh": 1897654.131,
+      "mean_kwh": 5955.31,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "AL",
+      "year": 2018,
+      "models": 9065,
+      "total_mwh": 34260628.981,
+      "mean_kwh": 14885.33,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "AR",
+      "year": 2018,
+      "models": 5507,
+      "total_mwh": 20866832.391,
+      "mean_kwh": 14923.56,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "AZ",
+      "year": 2018,
+      "models": 11952,
+      "total_mwh": 43532798.331,
+      "mean_kwh": 14345.21,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "CA",
+      "year": 2018,
+      "models": 57075,
+      "total_mwh": 116372855.511,
+      "mean_kwh": 8030.39,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "CO",
+      "year": 2018,
+      "models": 9374,
+      "total_mwh": 22610208.791,
+      "mean_kwh": 9499.72,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "CT",
+      "year": 2018,
+      "models": 6132,
+      "total_mwh": 13908064.796,
+      "mean_kwh": 8932.96,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "DC",
+      "year": 2018,
+      "models": 1259,
+      "total_mwh": 2942668.744,
+      "mean_kwh": 9205.48,
+      "housing_types": [
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "DE",
+      "year": 2018,
+      "models": 1715,
+      "total_mwh": 5242032.859,
+      "mean_kwh": 12038.34,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "FL",
+      "year": 2018,
+      "models": 37550,
+      "total_mwh": 128128232.309,
+      "mean_kwh": 13438.97,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "GA",
+      "year": 2018,
+      "models": 17052,
+      "total_mwh": 60083012.216,
+      "mean_kwh": 13877.38,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "HI",
+      "year": 2018,
+      "models": 2163,
+      "total_mwh": 4227957.118,
+      "mean_kwh": 7698.48,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "IA",
+      "year": 2018,
+      "models": 5591,
+      "total_mwh": 17939444.933,
+      "mean_kwh": 12637.19,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "ID",
+      "year": 2018,
+      "models": 2814,
+      "total_mwh": 9187282.577,
+      "mean_kwh": 12858.61,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "IL",
+      "year": 2018,
+      "models": 21787,
+      "total_mwh": 55263621.908,
+      "mean_kwh": 9990.17,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "IN",
+      "year": 2018,
+      "models": 11615,
+      "total_mwh": 38191215.775,
+      "mean_kwh": 12950.16,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "KS",
+      "year": 2018,
+      "models": 5127,
+      "total_mwh": 17562113.154,
+      "mean_kwh": 13491.01,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "KY",
+      "year": 2018,
+      "models": 8007,
+      "total_mwh": 32762069.109,
+      "mean_kwh": 16115.08,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "LA",
+      "year": 2018,
+      "models": 8250,
+      "total_mwh": 30763040.852,
+      "mean_kwh": 14686.09,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "MA",
+      "year": 2018,
+      "models": 11638,
+      "total_mwh": 24265803.277,
+      "mean_kwh": 8211.97,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "MD",
+      "year": 2018,
+      "models": 9940,
+      "total_mwh": 34323879.922,
+      "mean_kwh": 13600.07,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "ME",
+      "year": 2018,
+      "models": 2986,
+      "total_mwh": 5254407.619,
+      "mean_kwh": 6930.51,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "MI",
+      "year": 2018,
+      "models": 18645,
+      "total_mwh": 41604226.312,
+      "mean_kwh": 8788.32,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "MN",
+      "year": 2018,
+      "models": 9778,
+      "total_mwh": 27518664.841,
+      "mean_kwh": 11084.3,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "MO",
+      "year": 2018,
+      "models": 11234,
+      "total_mwh": 42815982.487,
+      "mean_kwh": 15010.75,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "MS",
+      "year": 2018,
+      "models": 5315,
+      "total_mwh": 19970215.338,
+      "mean_kwh": 14798.25,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "MT",
+      "year": 2018,
+      "models": 2016,
+      "total_mwh": 5380801.008,
+      "mean_kwh": 10512.05,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "NC",
+      "year": 2018,
+      "models": 18270,
+      "total_mwh": 66352197.875,
+      "mean_kwh": 14303.68,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "ND",
+      "year": 2018,
+      "models": 1436,
+      "total_mwh": 5885553.282,
+      "mean_kwh": 16142.24,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "NE",
+      "year": 2018,
+      "models": 3346,
+      "total_mwh": 13124754.549,
+      "mean_kwh": 15448.85,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "NH",
+      "year": 2018,
+      "models": 2547,
+      "total_mwh": 5134510.903,
+      "mean_kwh": 7939.65,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "NJ",
+      "year": 2018,
+      "models": 14716,
+      "total_mwh": 34098152.034,
+      "mean_kwh": 9125.82,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "NM",
+      "year": 2018,
+      "models": 3744,
+      "total_mwh": 9197027.996,
+      "mean_kwh": 9674.82,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "NV",
+      "year": 2018,
+      "models": 4928,
+      "total_mwh": 15363650.948,
+      "mean_kwh": 12278.77,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "NY",
+      "year": 2018,
+      "models": 33603,
+      "total_mwh": 64481440.789,
+      "mean_kwh": 7557.67,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "OH",
+      "year": 2018,
+      "models": 21112,
+      "total_mwh": 61223348.223,
+      "mean_kwh": 11421.38,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "OK",
+      "year": 2018,
+      "models": 6971,
+      "total_mwh": 27245942.242,
+      "mean_kwh": 15393.51,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "OR",
+      "year": 2018,
+      "models": 7000,
+      "total_mwh": 21047290.73,
+      "mean_kwh": 11842.11,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "PA",
+      "year": 2018,
+      "models": 22949,
+      "total_mwh": 62795264.98,
+      "mean_kwh": 10776.91,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "RI",
+      "year": 2018,
+      "models": 1898,
+      "total_mwh": 3572851.146,
+      "mean_kwh": 7413.95,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "SC",
+      "year": 2018,
+      "models": 8992,
+      "total_mwh": 32757863.502,
+      "mean_kwh": 14347.96,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "SD",
+      "year": 2018,
+      "models": 1539,
+      "total_mwh": 5601184.118,
+      "mean_kwh": 14334.16,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "TN",
+      "year": 2018,
+      "models": 11789,
+      "total_mwh": 47554620.418,
+      "mean_kwh": 15887.18,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "TX",
+      "year": 2018,
+      "models": 42845,
+      "total_mwh": 163142046.507,
+      "mean_kwh": 14996.74,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "UT",
+      "year": 2018,
+      "models": 4203,
+      "total_mwh": 10180385.569,
+      "mean_kwh": 9539.72,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "VA",
+      "year": 2018,
+      "models": 14131,
+      "total_mwh": 53954424.718,
+      "mean_kwh": 15037.83,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "VT",
+      "year": 2018,
+      "models": 1342,
+      "total_mwh": 2355754.36,
+      "mean_kwh": 6913.67,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "WA",
+      "year": 2018,
+      "models": 12171,
+      "total_mwh": 37314232.877,
+      "mean_kwh": 12074.78,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "WI",
+      "year": 2018,
+      "models": 10871,
+      "total_mwh": 26664980.655,
+      "mean_kwh": 9660.57,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "WV",
+      "year": 2018,
+      "models": 3625,
+      "total_mwh": 12748803.556,
+      "mean_kwh": 13851.36,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    },
+    {
+      "state_code": "WY",
+      "year": 2018,
+      "models": 1101,
+      "total_mwh": 2875076.097,
+      "mean_kwh": 10284.73,
+      "housing_types": [
+        "Mobile Home",
+        "Multi-Family with 2 - 4 Units",
+        "Multi-Family with 5+ Units",
+        "Single-Family Attached",
+        "Single-Family Detached"
+      ]
+    }
+  ]
+}
